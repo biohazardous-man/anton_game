@@ -226,6 +226,10 @@ button.chosen { color:var(--gold); background:#dca84b1a; border-color:#c49c64 !i
 .select-hero span { flex:1; min-width:0; font-size:13px; color:var(--soft); }
 select { display:block; margin-top:5px; width:100%; background:#101521; border:1px solid #424856; padding:8px; border-radius:6px; color:var(--cream); font-size:15px; }
 .illustration { min-height:142px; }
+.card-caption { display:block; font:italic 16px/1.35 var(--serif); color:#e4cfad; text-align:center; text-wrap:balance; }
+dialog > .card-caption, .hand-look > .card-caption { margin-top:14px; padding:11px 5px 0; background:linear-gradient(90deg,transparent,#86714d,transparent) top center / 72% 1px no-repeat; }
+dialog > .card-caption { font-size:17px; }
+.copy .card-caption { text-align:left; text-wrap:pretty; }
 .illustration .photo, .scan { width:auto; max-width:100%; max-height:54vh; margin:auto; }
 .detail { aspect-ratio:1.6; height:auto; }
 .versus, .attack { display:flex; align-items:center; justify-content:space-between; gap:8px; }

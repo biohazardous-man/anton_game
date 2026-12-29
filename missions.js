@@ -213,10 +213,12 @@ const Missions = {
     if (q.risk && !g.solo) rewards.push(`+${q.risk} риска`);
     if (q.heal) rewards.push('+1 здоровья');
     body += `<p>Награда: ${rewards.join(', ')}.</p>`;
-    if (done) return dialog(q.name,body+'<p>Задание выполнено.</p>');
-    const reason = this.limit(g,id);
-    body += reason ? `<p class="muted">${reason}</p>` : this.choices(g,id);
-    if (p.tracking.includes(id)) body += btn(`mission:drop:${id}`,`Оставить жетон · ${g.room.name}`,'secondary');
-    return dialog(q.name,body);
+    if (done) body += '<p>Задание выполнено.</p>';
+    else {
+      const reason = this.limit(g,id);
+      body += reason ? `<p class="muted">${reason}</p>` : this.choices(g,id);
+      if (p.tracking.includes(id)) body += btn(`mission:drop:${id}`,`Оставить жетон · ${g.room.name}`,'secondary');
+    }
+    return dialog(q.name,body+cardCaption(id));
   }
 };

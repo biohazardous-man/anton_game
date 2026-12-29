@@ -237,7 +237,7 @@ const Pack = (() => {
         if (!shifts(g,id,pos).next().done) html += btn(`risk:from:${pos}`,`${rooms[g.board[pos]].name} · ${pos}`,'secondary');
       }
     }
-    return dialog(c.name,html,true);
+    return dialog(c.name,html+cardCaption(id),true);
   }
 
   function act([,command,arg,value]) {

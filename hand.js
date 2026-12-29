@@ -20,7 +20,7 @@ const HandFX = (() => {
     function list(ids,title) {
       const rows = ids.slice(-5).reverse().map(id=>{
         const c = adventures[id];
-        return `<div class="row quest"><span class="mini ${c.art}">${artwork(c)}</span><strong>${c.name}</strong></div>`;
+        return `<div class="row quest"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong>${cardCaption(id)}</span></div>`;
       }).join('');
       return `<h3>${title} · ${ids.length}</h3>${rows || '<p>Пока пусто.</p>'}`;
     }
@@ -95,7 +95,8 @@ const HandFX = (() => {
     const hint = limit || (discarding()?'Сбросить и закончить ход':isRisk(id)?`Цель: ${heroes[target.id].name}`:'');
     look.innerHTML = `<div class="row"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong><small>${kinds[c.kind]} ${badge(isRisk(id)?'skull':'star',g.price(id,target))}</small></span></div>
       ${c.stats?`<div class="hand-changes">${c.stats.map((n,i)=>badge(statIcons[i],n)).join('')}${badge('heart',c.hp)}</div>`:''}
-      <p>${c.text}</p>${discarding()?'':changes(id,target)}${hint?`<small class="${limit?'muted':'gold'}">${hint}</small>`:''}`;
+      <p>${c.text}</p>${discarding()?'':changes(id,target)}${hint?`<small class="${limit?'muted':'gold'}">${hint}</small>`:''}
+      ${cardCaption(id)}`;
     document.body.append(look);
     const r = el.getBoundingClientRect(), h = look.offsetHeight;
     look.style.left = `${Math.max(8,Math.min(innerWidth-look.offsetWidth-8,r.left+(r.width-look.offsetWidth)/2))}px`;

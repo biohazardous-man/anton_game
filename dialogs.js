@@ -80,7 +80,7 @@ function cardDialog(zone,index) {
     else body+=btn(`play:${zone}:${index}`,isRisk(id)?`Сыграть против ${heroes[g.target.id].name}`:'Сыграть карту','primary');
   }
   if (zone==='hand' && p.hand.length>1) body+=`<div class="order">${btn(`sort:${index}:${index-1}`,'← Левее','',!index)}${btn(`sort:${index}:${index+1}`,'Правее →','',index===p.hand.length-1)}</div>`;
-  return dialog(c.name,body);
+  return dialog(c.name,body+cardCaption(id));
 }
 function itemRow(zone,idx) {
   const item = g.hero[zone][idx], c = adventures[zone==='lair'?item.id:item];
@@ -90,7 +90,7 @@ function gearDialog() {
   const p = g.hero, h = heroes[p.id], n = p.gear.filter(id=>adventures[id].kind==='boon').length;
   return dialog('Инвентарь',`<p>Преимущества: ${n}/${h.boons} · Сокровища: ${g.treasures(p).length}/${g.capacity(p)}</p>
     ${p.gear.map((_,i)=>itemRow('gear',i)).join('')}
-    ${p.curses.map(id=>`<h3>${adventures[id].name}</h3><p>${adventures[id].text}</p>`).join('')}
+    ${p.curses.map(id=>`<h3>${adventures[id].name}</h3><p>${adventures[id].text}</p>${cardCaption(id)}`).join('')}
     ${btn('protect',`Автозащита: ${p.noProtection?'выкл.':'вкл.'}`,'secondary')}
     ${g.solo?'':`<h3>Логово · ${p.lair.length}/3</h3>${p.lair.map((_,i)=>itemRow('lair',i)).join('')}`}`);
 }
@@ -161,6 +161,7 @@ function fightDialog(inline=false) {
       body+=btn('skip','Без вызова','primary');break;
     case 'result': body+=fightResult(b,m);break;
   }
+  if (b.stage==='ready') body+=cardCaption(b.quest || b.id);
   return inline?body:dialog(b.quest?quests[b.quest].name:'Бой',body,true);
 }
 const views = {

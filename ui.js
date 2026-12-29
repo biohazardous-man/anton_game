@@ -37,6 +37,7 @@ function btn(action,label,cls='',disabled=false,title='') {
 function image(src,alt='',cls='') { return `<img draggable="false" class="${cls}" src="${src}" alt="${alt}">`; }
 function portrait(id) { return image(heroArt(id),'',`portrait ${id}`); }
 function artwork(c) { return image(c.photo,'','photo'); }
+function cardCaption(id) { return captions[id] ? `<i class="card-caption">${captions[id]}</i>` : ''; }
 function badge(id,n) { return `<span class="badge">${icon(id,15)}${n}</span>`; }
 function heading(id,text,end='') { return `<h2>${icon(id,21)}${text}${end}</h2>`; }
 function stats(p) {
