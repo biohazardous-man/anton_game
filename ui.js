@@ -201,6 +201,7 @@ function renderTable(preview=false) {
 }
 function render(before) {
   renderTable();
+  if (before?.cmd==='protect' && $('.kit-toggle').offsetWidth) HandFX.toggleInventory();
   showDialog(before);
   if (before!==undefined) FX.after(before);
 }

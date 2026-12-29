@@ -11,11 +11,12 @@ const DiceFX = (() => {
     const [x,y]=angles[n-1];
     return `rotateX(-12deg) rotateY(-15deg) rotateY(${turns*360-y}deg) rotateX(${turns*360-x}deg)`;
   }
-  function dieView(n) {
-    return `<span class="d6" aria-hidden="true" data-value="${n}"><span class="d6-cube" style="transform:${orientation(n)}">${faces}</span></span>`;
+  function dieView(n,side='') {
+    return `<span class="d6" aria-hidden="true" data-value="${n}" data-side="${side}"><span class="d6-cube" style="transform:${orientation(n)}">${faces}</span></span>`;
   }
   function choice(action,label,cls) {
-    return btn(action,`<span class="d6-grip">${dieView(5)}</span>${label}`,`${cls} dice-choice`);
+    const side=g.defender===g.hero || g.battle.stage==='reply'?'d':'a';
+    return btn(action,`<span class="d6-grip">${dieView(5,side)}</span>${label}`,`${cls} dice-choice`);
   }
   function sum(n,bonus) {
     return `<span class="dice-add">${n} ${bonus<0?'−':'+'} ${Math.abs(bonus)}</span> <b class="dice-total">= ${n+bonus}</b>`;
@@ -35,7 +36,7 @@ const DiceFX = (() => {
     if (!r) return body;
     const outcome=r.diff?`Сильнее: ${r.diff>0?name:enemy}`:'Ничья';
     body+=`<div class="roll dice-score"><b>${r.reply?'Контратака · ':''}${statNames[r.stat]}</b>
-      <div class="dice-pair"><div>${dieView(r.a)}<span>${sum(r.a,r.power)}</span></div><div>${dieView(r.d)}<span>${sum(r.d,r.defense)}</span></div></div>
+      <div class="dice-pair"><div>${dieView(r.a,'a')}<span>${sum(r.a,r.power)}</span></div><div>${dieView(r.d,'d')}<span>${sum(r.d,r.defense)}</span></div></div>
       <span class="dice-verdict">${outcome}</span></div>`;
     if (r.reply) {
       const first=b.rolls[0];
@@ -71,13 +72,13 @@ const DiceFX = (() => {
       die.removeAttribute('style');
       if (up.type!=='pointerup') return;
       const x=up.clientX,y=up.clientY;
-      toss={x,y,dx:x-e.clientX,dy:y-e.clientY};
+      toss={x,y,dx:x-e.clientX,dy:y-e.clientY,side:die.dataset.side};
       button.onclick=click=>click.stopPropagation();
       try { act(button.dataset.act); } finally { toss=null; }
     };
   });
 
-  function tumble(scene,side=-1,delay=0,thrown=-1) {
+  function tumble(scene,side=-1,delay=0) {
     const dice=scene.querySelectorAll('.d6');
     const rects=Array.from(dice,die=>die.getBoundingClientRect());
     dice.forEach((die,i)=>{
@@ -85,7 +86,7 @@ const DiceFX = (() => {
       const pos=rects[i], other=rects[i^1], dir=i%2?1:-1;
       const paired=side===-1 && other && Math.abs(other.top-pos.top)<2;
       const contact=paired?(other.left-pos.left)/2+dir*pos.width*.61:-dir*10;
-      const hand=i===thrown?toss:null;
+      const hand=die.dataset.side===toss?.side?toss:null;
       const x=hand?hand.x-pos.left-pos.width/2:dir*26, y=hand?hand.y-pos.top-pos.height/2:12;
       const lift=hand?Math.min(48,Math.hypot(hand.dx,hand.dy)*.26):18;
       const drift=hand?Math.max(-45,Math.min(45,hand.dx*.25)):0;
@@ -153,7 +154,7 @@ const DiceFX = (() => {
     if (FX.speed) {
       const skip=fresh?2:reroll?1:0;
       if (before.rolls.length>skip) {
-        const tray=overlay('dice-tray',before.rolls.slice(skip).map(dieView).join(''),1450,rolled?740:0);
+        const tray=overlay('dice-tray',before.rolls.slice(skip).map(n=>dieView(n)).join(''),1450,rolled?740:0);
         tumble(tray,-1,rolled?740:0);
       }
     }
@@ -169,7 +170,7 @@ const DiceFX = (() => {
     if (enter) actors.forEach((actor,i)=>FX.animate(actor,[{opacity:0,translate:`${i?65:-65}px`},{opacity:1,translate:'0px'}],330));
     if (rolled) {
       const score=scene.querySelector('.dice-score'), side=reroll?Number(before.a==='d'):-1;
-      tumble(score,side,0,Number(r.reply));
+      tumble(score,side);
       ['.dice-add','.dice-total','.dice-verdict'].forEach((selector,i)=>{
         score.querySelectorAll(selector).forEach((el,j)=>{
           if (!reroll || i===2 || j===side) FX.animate(el,[{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],145,610+i*110);

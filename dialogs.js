@@ -211,6 +211,7 @@ function act(action) {
   }
   switch(cmd) {
     case 'close': return showDialog();
+    case 'inventory': return HandFX.toggleInventory();
     case 'fit': resetView(); return BoardFX.reframe();
     case 'zoom': return zoom(+a);
     case 'new': setup=g.players.map(p=>p.id); includeLegion=g.legion; panel='new'; return showDialog();
@@ -289,6 +290,12 @@ document.addEventListener('click',e=>{
   }
   const button = e.target.closest('button[data-act]');
   if (button && !button.disabled) act(button.dataset.act);
+});
+document.addEventListener('keydown',e=>{
+  if (e.key==='Escape' && !e.defaultPrevented && !modal.open && !Tutorial.active && $('.kit-toggle[aria-expanded="true"]')?.offsetWidth) {
+    HandFX.toggleInventory();
+    $('.kit-toggle').focus({preventScroll:true});
+  }
 });
 window.addEventListener('resize',Tutorial.resize);
 document.addEventListener('wheel',e=>{

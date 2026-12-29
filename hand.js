@@ -69,8 +69,25 @@ const HandFX = (() => {
     const protect=`<button type="button" class="protect" data-act="protect" aria-pressed="${!p.noProtection}"
       aria-label="Автозащита" data-tip="Автозащита: ${p.noProtection?'выкл.':'вкл.'}" ${g.battle?'disabled':''}>${icon('shield',19)}</button>`;
     return `<section class="inventory" aria-label="Инвентарь">
-      <div class="kit-head">${stats(p)}${protect}</div>
-      <div class="racks">${cards}</div></section>`;
+      <button type="button" class="kit-toggle" data-act="inventory" aria-expanded="false" aria-controls="kit-head kit-cards" aria-label="Инвентарь">
+        <span>${icon('bag',18)} Инвентарь</span>${icon('close',19)}
+      </button>
+      <div class="kit-head" id="kit-head">${stats(p)}${protect}</div>
+      <div class="racks" id="kit-cards">${cards}</div></section>`;
+  }
+  function toggleInventory() {
+    hide();
+    TableDrag.hideTip();
+    const button=$('.kit-toggle');
+    const open=button.getAttribute('aria-expanded')==='false';
+    button.setAttribute('aria-expanded',open);
+    button.setAttribute('aria-label',open?'Закрыть инвентарь':'Инвентарь');
+    FX.animate($(open?'.racks':'.fan'),[{opacity:0},{opacity:1}],160);
+  }
+  function inventoryTarget(id) {
+    const button=$('.kit-toggle[aria-expanded="false"]');
+    if (button?.offsetWidth) return button;
+    return id && $(`.kit-item[data-id="${id}"]`) || $('.racks');
   }
   function view() {
     hide();
@@ -257,7 +274,7 @@ const HandFX = (() => {
     }
     const mid = [innerWidth/2,innerHeight*.44];
     if (played) {
-      const c = adventures[played], to = discarded ? discard : center(g.battle?$('.versus'):$(`.kit-item[data-id="${played}"]`) || $('.inventory'));
+      const c = adventures[played], to = discarded ? discard : center(g.battle?$('.versus'):inventoryTarget(played));
       const face = hidden() ? back() : `<span class="played-face ${c.art}"><span class="drawing">${artwork(c)}</span><strong>${c.name}</strong></span>`;
       flight(face,[{transform:atPoint(before.playFrom || deck,.8,-7)},
         {transform:atPoint(mid,1.24),offset:.38},{transform:atPoint(mid,1.24),offset:.64},
@@ -266,7 +283,7 @@ const HandFX = (() => {
       flight(back(),[{transform:atPoint(mid,.85,-8)},{transform:atPoint(discard,.26,Math.random()*28-14),opacity:0}],340);
     }
   }
-  return {view,pile,inspect,hide,capture,after};
+  return {view,pile,inspect,hide,capture,after,toggleInventory,inventoryTarget};
 })();
 
 function hand() { return HandFX.view(); }

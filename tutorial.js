@@ -16,7 +16,7 @@ const Tutorial = (() => {
       {cmd:'close',text:'Череп показывает риск 2. В соло игра бросает два кубика. Каждый результат не выше риска вызывает встречу. Выпали 1 и 5 — из темноты вышел один зомби. Закройте окно крестиком.'}
     ]},
     {name:'Второй удар',icon:'sword',topic:'Бросок, контратака и сокровища',steps:[
-      {cmd:'strike:0',dice:[4,2],text:'Сначала срабатывают проклятья и ловушки, затем атакуют монстры. Зомби прибавит к кубику 2 за бой, вы — 1. Бросьте кубик в сторону бойцов или нажмите на бросок.'},
+      {cmd:'strike:0',dice:[4,2],text:'После проклятий и ловушек атакуют монстры. Зомби прибавит 2 к жёлтому кубику, вы — 1 к фиолетовому. Бросьте свой кубик в сторону бойцов или нажмите на бросок.'},
       {cmd:['strike:0','strike:1'],dice:[2,5],text:'Зомби выиграл 6:3. Тейнин потеряла сердце. При ничьей оба целы. Потратьте последнюю молнию на контратаку: нажмите «Бой» или «Магия». Выбранную характеристику применят оба.'},
       {cmd:play('a50'),text:()=>`${g.battle.rolls.at(-1).stat===1?'Магия 5:2':'Бой 6:4'}! Награда — звезда и карта. Перетащите пояс в инвентарь или нажмите на него. Цена — 2 славы.`},
       {open:'gearcard:0',text:'В соло сокровища надевают после боя. Над картами инвентаря видны бой, магия и скорость. Бой вырос с 1 до 2. Нажмите на Пояс силы.'},
@@ -54,7 +54,7 @@ const Tutorial = (() => {
       {cmd:['move:0,-2','mapAction:pay:0,-2'],dice:paid=>paid?[6]:[1,6],text:'Теперь у Тейнин 4 скорости. Нажмите «Проверить скорость» для проверки 5+ или заплатите 3 славы за проход.'},
       {cmd:'move:0,-1',dice:[4,6],text:paid=>`${paid?'Вы отдали 3 славы. Можно было сэкономить: даже 1 + 4 достаточно.':'Даже единицы хватило: 1 + 4 = 5. Вы сэкономили 3 славы!'} Перейдите в Коридор. Он снова даст славу, ведь начался новый ход.`},
       {cmd:'move:0,0',dice:[6],text:'Одна молния до выхода. Нажмите на Преддверие гробницы, где вы нашли башмачок.'},
-      {cmd:play('a23'),text:'В соло у входа можно готовить постоянные преимущества. Перетащите «Высокую точность» в инвентарь справа или нажмите «Сыграть». Получите +1 к бою за 2 славы.'},
+      {cmd:play('a23'),text:'В соло у входа можно готовить постоянные преимущества. Перетащите «Высокую точность» в инвентарь или нажмите «Сыграть». Получите +1 к бою за 2 славы.'},
       {cmd:'skill',text:'Бесплатная попытка ушла на начало сопровождения. Молний больше нет. Нажмите «Ускорение»: раз в ход Тейнин может обменять 2 славы на одно действие.'},
       {cmd:'attempt:q62',text:'Теперь у вас есть последнее действие. Нажмите «Завершить сопровождение», чтобы вернуть девушку домой.'},
       {target:'.score.victor',text:'Девушка узнаёт башмачок. Три задания, и вы у входа. Победа! В своей партии повторяйте: локация → подвиги → добор. Если выполните третье задание вдали от входа, останется вернуться.',next:'Попробовать хотсит',finish:true}
@@ -67,10 +67,10 @@ const Tutorial = (() => {
       {cmd:play('a27'),text:'Зомби стоит 1 риск. Платит Крон своим риском, не вы! Перетащите Зомби на Крона или нажмите «Сыграть» под картой.'},
       {cmd:'defend',text:'Ваша рука скрыта. Дайте защитнику возможность сыграть карту ответа. Нажмите «Передать для ответа» и передайте устройство Крону.'},
       {cmd:'defend',text:'У Крона нет подходящей карты ответа. Нажмите «Передать обратно» и верните устройство Тейнин.'},
-      {cmd:'strike:0',dice:[5,2],text:'Теперь вы бросаете за монстра. Потяните кубик или нажмите на бросок, чтобы атаковать Крона.'},
+      {cmd:'strike:0',dice:[5,2],text:'Теперь вы бросаете за зомби. Его кубик жёлтый, а у Крона — фиолетовый. Потяните жёлтый кубик или нажмите на бросок.'},
       {cmd:'award:1',text:'Зомби выиграл 7:3. Крон теряет сердце. За каждую рану от вашего монстра можно дать 1 риск сопернику. Нажмите на имя Крона.'},
       {cmd:'resolve:lair',text:'Зомби выжил. Перетащите его в логово или нажмите «В логово», чтобы снова напасть в другой ход. В логове помещаются три монстра.'},
-      {cmd:'advance',text:'Зомби теперь в логове. Его карта видна в инвентаре справа. В следующий ход нажмите на неё, чтобы напасть снова. Сейчас нажмите «К локациям».'},
+      {cmd:'advance',text:'Зомби теперь в логове. В следующий ход откройте его карту в инвентаре, чтобы напасть снова. Сейчас нажмите «К локациям».'},
       {cmd:'place:0,-2',text:'Подземелье общее. Поставьте мост на плюс над Коридором.'},
       {cmd:'move:0,-1',text:'Шагните из Преддверия в Коридор. В хотсите вместо случайной встречи вы получите риск локации.'},
       {cmd:'advance',text:'Теперь у вас 3 риска. Крон сможет сыграть против вас более дорогую карту. Нажмите «Закончить подвиги», чтобы сохранить одну молнию для контратаки в чужой ход.'},
@@ -112,7 +112,7 @@ const Tutorial = (() => {
       <h3>Выбрать главу</h3>${chapters.map(({name,icon:symbol,topic},i)=>btn(`${start}:${i}`,`${icon(symbol,20)}<span class="copy"><strong>${i+1}. ${name}</strong><small>${topic}</small></span>${icon('arrow',16)}`,'lesson-topic row')).join('')}`);
   }
   function rollStrip(cmd,dice) {
-    const group=(label,values)=>`<span role="img" aria-label="${label}: ${values.join(', ')}">${label}${values.map(DiceFX.dieView).join('')}</span>`;
+    const group=(label,values)=>`<span role="img" aria-label="${label}: ${values.join(', ')}">${label}${values.map(n=>DiceFX.dieView(n)).join('')}</span>`;
     if (cmd==='attempt') return group('Задание',dice);
     const bridge=cmd==='move' && g.room.obstacle==='bridge';
     const start=bridge?1:0, end=start+g.room.risk;
@@ -173,13 +173,13 @@ const Tutorial = (() => {
   function dragPair(button) {
     if (button.matches('.slot')) return [$('.actions .preview'),button];
     if (button.matches('.tile.walk[data-act^="move:"]')) return [$(`.current .pawns [data-player="${g.turn}"]`),button];
-    if (button.matches('.loot-card')) return [button,$('.racks')];
+    if (button.matches('.loot-card')) return [button,HandFX.inventoryTarget()];
     if (button.matches('.dice-choice')) return [button,$('.actions .versus')];
     if (button.matches('[data-act="resolve:lair"]')) return [$('.movable-monster'),button];
     if (button.matches('.quick')) {
       const card=button.closest('.card');
-      const to=button.dataset.act.startsWith('finish:')?'.pile-discard':isRisk(card.dataset.id)?'.targets .chosen':'.racks';
-      return [card,$(to)];
+      const to=button.dataset.act.startsWith('finish:')?$('.pile-discard'):isRisk(card.dataset.id)?$('.targets .chosen'):HandFX.inventoryTarget();
+      return [card,to];
     }
   }
   const shade=`<svg class="lesson-shade" width="100%" height="100%" aria-hidden="true">
@@ -206,8 +206,11 @@ const Tutorial = (() => {
     }
     tour.commands=commands(step);
     const listFirst=!view && tour.commands[0]?.startsWith('quest:') && $('.task-list').offsetWidth;
+    const inventoryFirst=!view && tour.commands[0]?.startsWith('gearcard:') && !$('.racks').offsetWidth;
     if (listFirst) tour.commands=['tasks'];
-    const text=listFirst?'Нажмите на свиток справа от портрета, чтобы открыть задания.':resolve(step.text,tour.choices[tour.at-1]);
+    if (inventoryFirst) tour.commands=['inventory'];
+    const text=listFirst?'Нажмите на свиток справа от портрета, чтобы открыть задания.':
+      inventoryFirst?'Пояс теперь в инвентаре. Нажмите «Инвентарь» над картами, чтобы осмотреть его.':resolve(step.text,tour.choices[tour.at-1]);
     coach.innerHTML=`<section class="lesson" aria-label="Учебный поход">
       ${view?'':`<div class="dialog-head"><h2>${chapter.name}</h2>${btn('lesson:exit',icon('close',18),'',false,'Выйти из обучения')}</div>`}
       <div class="lesson-top">${nav('chapters',`${icon('book',15)} Главы`)}<span>Ход ${g.round} · Шаг ${step.n+1} из ${chapter.steps.length}</span></div>
@@ -222,6 +225,7 @@ const Tutorial = (() => {
       const selector=`[data-act="${cmd}"]`;
       return root.querySelector('.actions '+selector) || root.querySelector(selector);
     });
+    if (tour.targets[0].matches('.kit-item')) tour.targets.push($('.kit-head .stats'));
     for (const el of tour.targets) el.classList.add('lesson-target');
     tour.pair=!view && tour.commands.length===1 ? dragPair(tour.targets[0]) : null;
     if (view) {
@@ -365,6 +369,10 @@ const Tutorial = (() => {
     if (action==='new' && step.finish) return leave('new');
     if (cmd==='play' && action.endsWith('::'+g.targetIndex)) action=action.split('::')[0];
     const choice=allowed.indexOf(action);
+    if (choice>=0 && action==='inventory') {
+      HandFX.toggleInventory();
+      return show('');
+    }
     if (choice>=0 && action==='tasks') {
       tour.peek=true;
       return show('tasks');
@@ -386,7 +394,7 @@ const Tutorial = (() => {
   }
   function resize() {
     positionMap();
-    if (tour && !panel && !tour.targets[0].offsetWidth) return show('');
+    if (tour && !panel && (!tour.targets[0].offsetWidth || tour.pair && !tour.pair[1].offsetWidth)) return show('');
     position(true);
   }
   document.addEventListener('keydown',e=>{

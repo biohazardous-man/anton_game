@@ -33,5 +33,20 @@
   <script src="drag.js"></script>
   <script src="tutorial.js"></script>
   <script src="dialogs.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol!=='file:') {
+      const workers=navigator.serviceWorker;
+      const update=!!workers.controller;
+      workers.addEventListener('controllerchange',()=>{
+        toast(update?'Обновление готово. Перезагрузите страницу.':'Игра готова к запуску без интернета.');
+      },{once:true});
+      workers.register('./sw.js').then(registration=>{
+        const worker=registration.installing;
+        worker?.addEventListener('statechange',()=>{
+          if (worker.state==='redundant' && !workers.controller) toast('Не удалось сохранить игру для запуска без интернета.');
+        });
+      }).catch(error=>console.warn('Офлайн-режим недоступен.',error));
+    }
+  </script>
 </body>
 </html>

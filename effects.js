@@ -211,7 +211,7 @@ const FX = (()=>{
       animate($('.inventory'),[{boxShadow:'inset 0 0 24px #efc57955'},{boxShadow:'none'}],460);
     }
     document.querySelectorAll('.hand .stats b').forEach((el,i)=>{
-      if (+el.textContent!==old.stats[i]) counter(el,old.stats[i]);
+      if (+el.textContent!==old.stats[i] && el.offsetWidth) counter(el,old.stats[i]);
     });
   }
   function feedback(old,impact=0) {

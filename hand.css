@@ -6,6 +6,7 @@
 .hand-pile { display:flex; gap:8px; align-items:center; padding:2px 6px; border:1px solid transparent; font-size:12px; color:var(--soft); }
 .pile-discard { flex-direction:row-reverse; order:1; }
 .inventory { border-left:1px solid #514738; background:#090e1759; }
+.kit-toggle { display:none; }
 .kit-head { display:flex; justify-content:center; align-items:center; gap:18px; }
 .kit-head .stats { display:flex; gap:16px; padding:0; border:0; background:none; }
 .kit-head .stats > div { border:0; }
@@ -19,12 +20,6 @@
 @container (max-width:250px) {
   .kit-head, .kit-head .stats { gap:7px; }
   .kit-head .stats b { font-size:14px; gap:3px; }
-}
-@container (max-width:160px) {
-  .kit-head, .kit-head .stats { gap:2px; }
-  .kit-head .stats b { font-size:12px; gap:1px; }
-  .kit-head .stats svg { width:14px; height:14px; }
-  .protect { width:26px; height:28px; }
 }
 .pile-discard:is(:hover,.accepts) { border-color:var(--gold); color:var(--gold); background:#e7c78012; box-shadow:0 0 10px #edb04d22; }
 .card-back,.pile-top { display:grid; place-items:center; width:24px; height:32px; border-radius:4px; background:radial-gradient(var(--tone,#69477e),#191624); border:1px solid #c7a361; color:var(--gold); box-shadow:0 2px #171725,0 3px #8e764e,0 5px 4px #050811; }
@@ -74,8 +69,21 @@ html:is(.dragging,.no-motion) .hand .card { transform:none; }
 .hero-intro { display:flex; max-width:90vw; gap:12px; align-items:center; font-size:22px; }
 .hero-intro img { width:56px; }
 @media (max-width:690px) {
-  .hand { --lift:10px; }
+  .hand { --lift:10px; grid-template-columns:minmax(0,1fr); }
+  .hand-cards, .inventory { grid-area:1/1; }
   .hand-cards { padding-inline:4px; }
+  .hand-head::after { display:none; }
+  .hand-head { justify-content:space-between; }
+  .inventory { border:0; background:none; }
+  .inventory:has(.kit-toggle[aria-expanded=false]) { place-self:start center; width:144px; height:var(--head); }
+  .kit-toggle { display:flex; grid-area:1/1; place-self:center; width:100%; min-height:36px; border:1px solid var(--trim); background:var(--panel); color:var(--cream); font-size:14px; }
+  .kit-toggle span { display:flex; align-items:center; gap:8px; }
+  .kit-toggle .bag { color:var(--gold); }
+  .kit-toggle[aria-expanded=false] > svg, .kit-toggle[aria-expanded=false] ~ *, .kit-toggle[aria-expanded=true] span { display:none; }
+  .kit-toggle[aria-expanded=true] { justify-self:start; width:36px; margin-left:6px; z-index:1; }
+  .hand:has(.kit-toggle[aria-expanded=true]) .hand-cards { visibility:hidden; }
+  .kit-head { grid-area:1/1; }
+  .racks:empty::after { content:'Инвентарь пуст'; align-self:center; color:var(--soft); font-size:14px; }
   .hand-pile { gap:5px; padding:2px 3px; font-size:11px; }
   .hand .fan, .racks { padding-inline:5px; gap:7px; }
   .hand .card { flex-shrink:0; width:96px; padding-bottom:6px; transform:none; }
