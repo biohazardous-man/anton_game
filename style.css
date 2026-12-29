@@ -221,7 +221,8 @@ button.chosen { color:var(--gold); background:#dca84b1a; border-color:#c49c64 !i
 .option { display:flex; align-items:flex-start; gap:9px; margin:14px 0; cursor:pointer; }
 .option input { width:17px; height:17px; margin:2px 0 0; flex-shrink:0; cursor:pointer; }
 .select-hero { display:flex; align-items:center; gap:14px; margin-top:16px; }
-.select-hero img { width:59px; }
+.select-hero > :is(img,.dice) { width:59px; }
+.select-hero .dice { color:var(--gold); }
 .select-hero span { flex:1; min-width:0; font-size:13px; color:var(--soft); }
 select { display:block; margin-top:5px; width:100%; background:#101521; border:1px solid #424856; padding:8px; border-radius:6px; color:var(--cream); font-size:15px; }
 .illustration { min-height:142px; }
@@ -316,7 +317,7 @@ select { display:block; margin-top:5px; width:100%; background:#101521; border:1
 @media (max-width:460px) {
   .attack button { flex-basis:100%; }
   .select-hero { gap:8px; }
-  .select-hero img { width:42px; }
+  .select-hero > :is(img,.dice) { width:42px; }
   .skill-info { margin-left:50px; }
   .lesson { padding:9px 12px; }
   .lesson h2 { font-size:18px; }

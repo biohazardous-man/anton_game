@@ -6,11 +6,24 @@ function dialog(title,body,locked=false) {
 function illustration(c) {
   return `<div class="illustration ${c.art}">${artwork(c)}</div>`;
 }
+function availableHeroes() {
+  return Object.keys(heroes).filter(id=>!setup.includes(id));
+}
+function startingHeroes() {
+  if (!setup.includes('random')) return setup;
+  const pool = shuffle(availableHeroes());
+  return setup.map(id=>id==='random'?pool.pop():id);
+}
 function setupDialog() {
   const solo = setup.length===1;
   return dialog('Новая игра',`<div class="switcher">${btn('mode:1','Соло',solo?'chosen':'')}${[2,3,4].map(n=>btn('mode:'+n,`${n} игрока`,setup.length===n?'chosen':'')).join('')}</div>
     ${btn('tutorial:new',`${icon('book',16)} Пошаговое обучение`,'learn-link')}
-    ${setup.map((key,i)=>`<label class="select-hero">${portrait(key)}<span>${solo?'Герой':`Игрок ${i+1}`}<select data-player="${i}">${Object.entries(heroes).map(([id,h])=>`<option value="${id}" ${id===key?'selected':''}>${h.name} · ${h.role}</option>`).join('')}</select></span></label><details class="skill-info"><summary>${heroes[key].skill}</summary><p>${heroes[key].description}</p></details>`).join('')}
+    ${setup.map((key,i)=>`<label class="select-hero">${key==='random'?icon('dice',34):portrait(key)}
+      <span>${solo?'Герой':`Игрок ${i+1}`}<select data-player="${i}">
+        <option value="random" ${key==='random'?'selected':''}>Случайный герой</option>
+        ${Object.entries(heroes).map(([id,h])=>`<option value="${id}" ${id===key?'selected':''}>${h.name} · ${h.role}</option>`).join('')}
+      </select></span></label>
+      ${key==='random'?'':`<details class="skill-info"><summary>${heroes[key].skill}</summary><p>${heroes[key].description}</p></details>`}`).join('')}
     <label class="option"><input type="checkbox" id="legion" ${includeLegion?'checked':''}>Добавить «Легион» в колоду</label>
     <p class="muted">Новая партия заменит текущее сохранение.</p>${btn('start','Начать игру','primary')}`);
 }
@@ -28,7 +41,7 @@ function rulesDialog() {
     <p>Готовьте постоянные преимущества у входа, а сокровища — на этапе награды в бою. Победа над монстром даёт карту. В конце хода можно взять одну карту славы.</p></details>
     <details><summary>Хотсит</summary><p>Первый игрок определяется случайно. Платите за монстров и проклятья риском соперника. Раны от ваших монстров можно превратить в риск соперников.</p>
     <p>Сбросьте одну карту и доберите до пяти. Одно неиспользованное действие сохранится для вызова в чужой ход.</p></details>
-    <details><summary>Эта партия</summary><p>Игра сохраняется в этом браузере. Герои выбираются вручную, столкновения происходят по очереди. ${g.legion?'«Легион» в игре.':'«Легион» исключён из партии.'}</p></details>
+    <details><summary>Эта партия</summary><p>Игра сохраняется в этом браузере. При старте игра выбирает случайных героев из оставшихся без повторов. Столкновения происходят по очереди. ${g.legion?'«Легион» в игре.':'«Легион» исключён из партии.'}</p></details>
     </div>`);
 }
 function heroDialog() {
@@ -211,7 +224,7 @@ function act(action) {
     case 'zoom': return zoom(+a);
     case 'new': setup=g.players.map(p=>p.id); includeLegion=g.legion; panel='new'; return showDialog();
     case 'mode':
-      setup = [...new Set([...setup,...Object.keys(heroes)])].slice(0,+a);
+      setup = setup.concat(availableHeroes()).slice(0,+a);
       panel='new'; return showDialog();
   }
   const before = FX.capture(cmd,a,b,c);
@@ -225,7 +238,7 @@ function act(action) {
 function playAction(parts) {
   const [cmd,a,b,c]=parts;
   switch(cmd) {
-    case 'start': g=new Game(setup,false,includeLegion); resetView(); break;
+    case 'start': g=new Game(startingHeroes(),false,includeLegion); resetView(); break;
     case 'advance': g.advance(); resetView(); break;
     case 'target': g.targetIndex=+a; break;
     case 'finish': g.finishTurn(a,+b); resetView(); break;
@@ -273,7 +286,7 @@ modal.addEventListener('change',e=>{
   if (FX.change(e.target)) return;
   if (e.target.id==='legion') { includeLegion=e.target.checked; return; }
   const i = +e.target.dataset.player, j = setup.indexOf(e.target.value);
-  if (j>=0) setup[j] = setup[i];
+  if (j>=0 && e.target.value!=='random') setup[j] = setup[i];
   setup[i] = e.target.value;
   showDialog();
 });
