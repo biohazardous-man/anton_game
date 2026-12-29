@@ -51,8 +51,13 @@ const HandFX = (() => {
   }
   function view() {
     hide();
-    const ids = g.hero.hand;
-    return `<div class="hand"><div class="hand-head">${marker(false)}<div class="divider"><span role="img" aria-label="Карт в руке: ${ids.length}">${icon('cards',17)}<b>${ids.length}</b></span></div>${marker(true)}</div>
+    const p = g.hero, ids = p.hand;
+    return `<div class="hand"><div class="hand-head">${marker(false)}
+      <div class="divider">
+        <span class="hand-size" role="img" aria-label="Карт в руке: ${ids.length}">${icon('cards',17)}<b>${ids.length}</b></span>
+        ${stats(p)}
+        ${btn('gear',`${icon('bag',20)}${p.gear.length}`,'inventory',!!g.battle,`Инвентарь: ${p.gear.length}`)}
+      </div>${marker(true)}</div>
       <div class="fan">${hidden()?'<p>Карты в руке скрыты</p>':ids.map(card).join('') || '<p>На руке нет карт.</p>'}</div></div>`;
   }
 
@@ -77,6 +82,21 @@ const HandFX = (() => {
     return lines.length ? `<div class="hand-changes">${lines.join('')}</div>` : '';
   }
 
+  function questPreview(id,c) {
+    const {done,label,mark,tracking} = Missions.status(id);
+    const route = c.to && !tracking && !done ? `${label} → ${rooms[c.to].name}` : label;
+    const goal = c.monster ? ` Победите монстра «${c.monster.name}».` : '';
+    const body = `<p>${c.text || ''}${goal}</p><small class="gold">${Missions.reward(c)}</small>`;
+    return {subtitle:icon(mark,15)+route,body};
+  }
+  function handPreview(id,c,index) {
+    const {limit,target} = option(id,index);
+    const hint = limit || (discarding()?'Сбросить и закончить ход':isRisk(id)?`Цель: ${heroes[target.id].name}`:'');
+    const subtitle = `${kinds[c.kind]} ${badge(isRisk(id)?'skull':'star',g.price(id,target))}`;
+    const body = `<p>${c.text}</p>${discarding()?'':changes(id,target)}${hint?`<small class="${limit?'muted':'gold'}">${hint}</small>`:''}`;
+    return {subtitle,body};
+  }
+  const questButton = 'button[data-act^="quest:"]';
   let active, look;
   function hide() {
     if (!active) return;
@@ -85,36 +105,46 @@ const HandFX = (() => {
     active = look = null;
   }
   function inspect(el,enlarge=false) {
-    if (el===active && !enlarge || !el?.isConnected || modal.open || hidden() || document.documentElement.classList.contains('dragging')) return;
+    if (el===active && !enlarge || !el?.isConnected || document.documentElement.classList.contains('dragging')) return;
+    const quest = el.matches(questButton);
+    if (quest ? Tutorial.active && !el.classList.contains('lesson-target') : modal.open || hidden()) return;
     hide();
-    const {id,index} = el.dataset, c = adventures[id], {limit,target} = option(id,+index);
+    const id = quest ? el.dataset.act.split(':')[1] : el.dataset.id;
+    const c = quest ? quests[id] : adventures[id], monster = c.monster || c;
+    const {subtitle,body} = quest ? questPreview(id,c) : handPreview(id,c,+el.dataset.index);
     active = el;
     active.classList.add('inspected');
     look = document.createElement('div');
     look.className = enlarge?'hand-look enlarged':'hand-look';
-    const hint = limit || (discarding()?'Сбросить и закончить ход':isRisk(id)?`Цель: ${heroes[target.id].name}`:'');
-    look.innerHTML = `<div class="row"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong><small>${kinds[c.kind]} ${badge(isRisk(id)?'skull':'star',g.price(id,target))}</small></span></div>
-      ${c.stats?`<div class="hand-changes">${c.stats.map((n,i)=>badge(statIcons[i],n)).join('')}${badge('heart',c.hp)}</div>`:''}
-      <p>${c.text}</p>${discarding()?'':changes(id,target)}${hint?`<small class="${limit?'muted':'gold'}">${hint}</small>`:''}
-      ${cardCaption(id)}`;
-    document.body.append(look);
-    const r = el.getBoundingClientRect(), h = look.offsetHeight;
-    look.style.left = `${Math.max(8,Math.min(innerWidth-look.offsetWidth-8,r.left+(r.width-look.offsetWidth)/2))}px`;
-    look.style.top = `${Math.max(8,r.top>h+24?r.top-h-16:Math.min(innerHeight-h-8,r.bottom+10))}px`;
+    look.setAttribute('role','tooltip');
+    look.innerHTML = `<div class="row"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong><small>${subtitle}</small></span></div>
+      ${monster.stats?`<div class="hand-changes">${monster.stats.map((n,i)=>badge(statIcons[i],n)).join('')}${badge('heart',monster.hp)}</div>`:''}
+      ${body}${cardCaption(id)}`;
+    (modal.open?modal:document.body).append(look);
+    const r = el.getBoundingClientRect(), h = look.offsetHeight, w = look.offsetWidth;
+    const side = quest && r.left>=w+24;
+    const x = side ? r.left-w-16 : r.left+(r.width-w)/2;
+    const above = r.top>=h+24 || quest && r.top>innerHeight-r.bottom;
+    const y = side ? r.top+(r.height-h)/2 : above ? r.top-h-16 : r.bottom+10;
+    look.style.left = `${Math.max(8,Math.min(innerWidth-w-8,x))}px`;
+    look.style.top = `${Math.max(8,Math.min(innerHeight-h-8,y))}px`;
     FX.animate(look,[{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],130);
   }
   document.addEventListener('pointermove',e=>{
     if (e.pointerType!=='mouse' || e.buttons) return;
-    const el = e.target.closest('.fan > .card');
+    const el = e.target.closest(`.fan > .card,${questButton}`);
     if (!el) return;
     inspect(el);
-    if (active!==el || !FX.speed) return;
+    if (active!==el || !FX.speed || !el.classList.contains('card')) return;
     const r = el.getBoundingClientRect(), x = (e.clientX-r.left)/r.width, y = (e.clientY-r.top)/r.height;
     el.style.setProperty('--tilt',`rotateX(${(0.5-y)*10}deg) rotateY(${(x-0.5)*13}deg)`);
     el.style.setProperty('--light',`${x*100}% ${y*100}%`);
   });
   document.addEventListener('pointerout',e=>{ if (active && e.pointerType==='mouse' && !active.contains(e.relatedTarget)) hide(); });
-  document.addEventListener('focusin',e=>{ if (e.target.matches('.fan .card button:focus-visible')) inspect(e.target.closest('.card')); });
+  document.addEventListener('focusin',e=>{
+    if (e.target.matches(`${questButton}:focus-visible`)) inspect(e.target);
+    else if (e.target.matches('.fan .card button:focus-visible')) inspect(e.target.closest('.card'));
+  });
   document.addEventListener('focusout',e=>{ if (active?.contains(e.target)) hide(); });
   window.addEventListener('scroll',hide,true);
   window.addEventListener('resize',hide);

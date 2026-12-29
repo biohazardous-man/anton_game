@@ -21,8 +21,8 @@ const TableDrag=(()=>{
   }
   function tooltip(e) {
     if (e.pointerType==='touch' || Tutorial.active) return;
-    const el=e.target.closest('.pawns img,.party-bar [data-player],.tile[data-pos],.quest,[data-tip],.edge,.inventory,.identity,.preview,.resources>div');
-    if (!el || el.closest('.card')) return hideTip();
+    const el=e.target.closest('.pawns img,.party-bar [data-player],.tile[data-pos],.quest,[data-tip],.edge,.preview');
+    if (!el || el.closest('.card,button[data-act^="quest:"]')) return hideTip();
     if (el===hover) {
       if (tip.isConnected) hint(tip.textContent,e.clientX,e.clientY);
       return;
@@ -32,16 +32,11 @@ const TableDrag=(()=>{
     hoverTimer=setTimeout(()=>{
       if (!el.isConnected) return;
       const p=g.players[el.dataset.player];
-      const id=el.dataset.act?.split(':')[1];
-      let label=el.title || el.getAttribute('aria-label');
+      let label=el.title || el.dataset.tip || el.getAttribute('aria-label');
       if (p) label=`${heroes[p.id].name} · ${p.hp} здоровья${g.solo?'':` · ${p.risk} риска`}`;
       else if (el.dataset.pos) label=BoardFX.route(el.dataset.pos);
       else if (el.matches('.preview')) label=rooms[g.nextTile].text;
       else if (el.matches('.identity')) label=heroes[g.hero.id].description;
-      else if (el.matches('.quest') && quests[id]) {
-        const q=quests[id];
-        label=[el.dataset.tip,q.text || (q.monster?`Победите монстра: ${q.monster.name}`:'')].filter(Boolean).join('\n');
-      }
       if (label) hint(label,e.clientX,e.clientY);
     },260);
   }

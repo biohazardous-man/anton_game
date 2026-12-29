@@ -1,6 +1,11 @@
 .hand { padding:5px 10px 1px; gap:0; }
 .hand-head { width:100%; display:grid; grid-template-columns: minmax(100px,1fr) minmax(auto,65%) minmax(100px,1fr); align-items:center; }
-.hand-head .divider { width:100%; gap:10px; }
+.hand-head .divider { width:100%; gap:18px; }
+.hand-head .stats { display:flex; gap:16px; padding:0 16px; border:0; border-inline:1px solid var(--line); background:none; border-radius:0; }
+.hand-head .stats > div { border:0; }
+.hand-head .stats b { font-size:15px; gap:5px; }
+.hand-head .stats span { display:none; }
+.inventory { gap:6px; padding:4px 10px; border-color:var(--trim); color:var(--cream); font-weight:600; }
 .hand-pile { display:flex; gap:8px; align-items:center; justify-self:start; padding:2px 6px; border:1px solid transparent; font-size:12px; line-height:1.15; color:var(--soft); }
 .hand-pile b { display:block; font-size:14px; color:var(--cream); }
 .hand-pile .badge { font-size:12px; gap:2px; }
@@ -32,6 +37,7 @@ html:is(.dragging,.no-motion) .fan > .card { transform:none; }
 .hand-look,.hand-flight { position:fixed; top:0; left:0; z-index:10; pointer-events:none; }
 .hand-look,.hero-intro { padding:12px 14px; background:linear-gradient(140deg,#202735,#121723); border:1px solid #a68b57; border-radius:10px; box-shadow:0 6px 26px #050810c2; }
 .hand-look { width:min(310px,calc(100vw - 16px)); font-size:16px; }
+#modal .hand-look { width:min(390px,calc(100vw - 16px)); }
 .hand-look .row { display:flex; align-items:center; }
 .hand-look .mini { width:68px; }
 @media (min-height:570px) {
@@ -53,15 +59,22 @@ html:is(.dragging,.no-motion) .fan > .card { transform:none; }
 .hero-intro img { width:56px; }
 @media (max-width:690px) {
   .hand { padding:3px 4px 0; }
-  .hand-head { grid-template-columns:92px 1fr 92px; }
+  .hand-head { grid-template-columns:auto 1fr auto; }
+  .hand-head .divider { gap:7px; }
+  .hand-head .stats { gap:9px; padding-inline:8px; }
+  .hand-head .stats b, .hand-size, .inventory { gap:3px; font-size:13px; }
+  .hand-head .stats svg, .hand-size svg { width:16px; height:16px; }
+  .inventory { padding-inline:6px; }
   .hand-pile { gap:5px; padding:2px 3px; font-size:11px; }
   .hand-pile .badge { font-size:11px; gap:1px; }
   .hand-pile .icon { width:12px; height:12px; }
   .hand .fan { padding:10px 6px 6px; gap:7px; }
   .fan > .card { flex-shrink:0; width:96px; padding-bottom:6px; transform:none; }
 }
-@media (max-width:400px) {
+@media (max-width:420px) {
   .hand-head .divider { gap:4px; }
+  .hand-head .stats { padding:0; gap:6px; border:0; }
+  .hand-pile b { display:grid; }
 }
 @media (max-height:420px) {
   .hand-look { width:min(410px,calc(100vw - 16px)); padding:8px 12px; }

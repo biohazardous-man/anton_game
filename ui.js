@@ -41,7 +41,7 @@ function cardCaption(id) { return captions[id] ? `<i class="card-caption">${capt
 function badge(id,n) { return `<span class="badge">${icon(id,15)}${n}</span>`; }
 function heading(id,text,end='') { return `<h2>${icon(id,21)}${text}${end}</h2>`; }
 function stats(p) {
-  return `<div class="stats">${statNames.map((name,i)=>`<div><b>${icon(statIcons[i],19)} ${g.stat(p,i)}</b>${name}</div>`).join('')}</div>`;
+  return `<div class="stats">${statNames.map((name,i)=>`<div data-tip="${name}"><b>${icon(statIcons[i],19)}${g.stat(p,i)}</b><span>${name}</span></div>`).join('')}</div>`;
 }
 function effect(c) {
   if (c.kind==='monster') return `${statNames[c.attack]} ${c.stats[c.attack]} · ${c.hp} ОЗ`;
@@ -56,18 +56,21 @@ function hearts(hp,max) {
   const points=Array.from({length:max},(_,i)=>`<span${i<hp?'':' class="lost"'}>${heart}</span>`).join('');
   return `<span class="life" role="img" aria-label="Здоровье: ${hp} из ${max}">${points}</span>`;
 }
+function points(id,name,n) {
+  const visible = Math.min(n,10);
+  return `<span class="points${n?'':' empty'}" aria-label="${name}: ${n}" data-tip="${name}: ${n}">
+    ${icon(id,17).repeat(visible || 1)}${n>visible?`<b>+${n-visible}</b>`:''}</span>`;
+}
 function dashboard() {
   const p = g.hero, h = heroes[p.id];
+  const label = `${h.name} · уровень ${p.level} · здоровье ${p.hp} из ${h.hp} · действия ${g.ap} · слава ${p.glory}${g.solo?'':` · риск ${p.risk}`}`;
   return `<section class="profile">
     ${btn('hero',`${portrait(p.id)}<span class="copy"><strong>${h.name}</strong>
-      ${hearts(p.hp,h.hp)}</span>`,'identity row',false,`${h.name} · уровень ${p.level} · здоровье ${p.hp} из ${h.hp}`)}
-    <div class="resources">
-      <div title="Действия">${icon('bolt',18)}<b>${g.ap}</b></div>
-      <div title="Слава">${icon('star',18)}<b>${p.glory}</b></div>
-      ${g.solo?'':`<div title="Риск">${icon('skull',18)}<b>${p.risk}</b></div>`}
-      ${btn('gear',`${icon('bag')} ${p.gear.length}`,'inventory',!!g.battle,'Инвентарь')}
-      ${btn('tasks',`${icon('scroll')} ${p.done.length}/3`,'',false,'Задания')}
-    </div>
+      ${hearts(p.hp,h.hp)}
+      <span class="resources">${points('bolt','Действия',g.ap)}${points('star','Слава',p.glory)}
+        ${g.solo?'':`<span aria-label="Риск: ${p.risk}" data-tip="Риск: ${p.risk}">${icon('skull',17)}<b>${p.risk}</b></span>`}
+      </span></span>`,'identity row',false,label)}
+    ${btn('tasks',icon('scroll'),'task-list',false,'Задания')}
   </section>`;
 }
 function tools() {

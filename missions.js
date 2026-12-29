@@ -167,17 +167,19 @@ const Missions = {
     }
     return html;
   },
+  status(id) {
+    const done = g.hero.done.includes(id), target = this.destination(g,id);
+    const prefix = g.droppedEscorts?.[id] ? 'Жетон: ' : g.hero.tracking.includes(id) ? 'В пути: ' : '';
+    const label = done ? 'Выполнено' : prefix + (target ? rooms[target].name : 'Любое помещение');
+    return {done,label,mark:done?'check':id===g.common?'users':'pin',tracking:!!prefix};
+  },
   questList(compact=false) {
-    const p = g.hero;
-    return [...g.objectives,...Object.keys(g.droppedEscorts || {}),...p.done].map(id=>{
-      const q = this.quests[id], done = p.done.includes(id), target = this.destination(g,id);
-      const label = done ? 'Выполнено' : target ? rooms[target].name : 'Любое помещение';
-      const mark = id===g.common ? 'users' : 'pin';
+    return [...g.objectives,...Object.keys(g.droppedEscorts || {}),...g.hero.done].map(id=>{
+      const q = this.quests[id], {done,label,mark,tracking} = this.status(id);
       const state = done ? 'done' : this.matches(g,id) ? 'here' : '';
-      const prefix = g.droppedEscorts?.[id] ? 'Жетон: ' : p.tracking.includes(id) ? 'В пути: ' : '';
-      const detail = !done && (!compact || prefix)?`<small>${icon(mark,13)}${prefix}${label}</small>`:'';
+      const detail = !done && (!compact || tracking)?`<small>${icon(mark,13)}${label}</small>`:'';
       const tail = done?'<span class="stamp">Готово</span>':compact && id===g.common?icon('users',15):'';
-      return btn(`quest:${id}`,`<span class="mini ${q.art}">${artwork(q)}</span><span class="copy"><strong>${q.name}</strong>${detail}</span>${tail}`,`quest row ${state}`,false,`${q.name} · ${prefix}${label}`);
+      return btn(`quest:${id}`,`<span class="mini ${q.art}">${artwork(q)}</span><span class="copy"><strong>${q.name}</strong>${detail}</span>${tail}`,`quest row ${state}`,false,`${q.name} · ${label}`);
     }).join('');
   },
   choices(g,id,quick=false) {
@@ -200,6 +202,13 @@ const Missions = {
     if (id==='q72') label = `Потратить ${4+p.level} славы`;
     return btn(`attempt:${id}`,`${quick?q.name+' · ':''}${label} · ${cost}`,quick?'secondary accent':'primary');
   },
+  reward(q) {
+    const rewards = ['+1 уровень'];
+    if (q.glory) rewards.push(`+${q.glory} славы`);
+    if (q.risk && !g.solo) rewards.push(`+${q.risk} риска`);
+    if (q.heal) rewards.push('+1 здоровья');
+    return rewards.join(', ');
+  },
   questDialog(id) {
     const q = this.quests[id], p = g.hero, m = q.monster, done = p.done.includes(id);
     const kind = g.droppedEscorts?.[id] ? 'Оставленный жетон' : id===g.common ? 'Общее задание' : g.solo ? 'Задание' : 'Личное задание';
@@ -208,11 +217,7 @@ const Missions = {
     if (q.to) body += `<p>Возьмите жетон в первой локации и доставьте его во вторую. Оставленный жетон может подобрать любой герой.</p>`;
     if (q.text) body += `<p>${q.text}</p>`;
     if (m) body += `<p>Победите монстра «${m.name}» (${m.subtype}). Он атакует первым: ${statNames[m.attack].toLowerCase()}, 1 рана.</p><p>${m.stats.map((n,i)=>`${statNames[i]}: ${n}`).join(' · ')} · Здоровье: ${m.hp}</p>`;
-    const rewards = ['+1 уровень'];
-    if (q.glory) rewards.push(`+${q.glory} славы`);
-    if (q.risk && !g.solo) rewards.push(`+${q.risk} риска`);
-    if (q.heal) rewards.push('+1 здоровья');
-    body += `<p>Награда: ${rewards.join(', ')}.</p>`;
+    body += `<p>Награда: ${this.reward(q)}.</p>`;
     if (done) body += '<p>Задание выполнено.</p>';
     else {
       const reason = this.limit(g,id);

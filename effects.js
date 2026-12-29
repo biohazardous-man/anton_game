@@ -188,21 +188,25 @@ const FX = (()=>{
       animate($('.actions:not(.in-battle)'),enter,210);
     }
     if (old.cmd==='target') animate($('.targets .chosen'),[{scale:.965},{scale:1}],160);
-    if (old.hero===g.hero.id && old.gearCount!==g.hero.gear.length) {
+    if (old.hero!==g.hero.id) return;
+    if (old.gearCount!==g.hero.gear.length) {
       animate($('.inventory'),[{scale:1},{scale:1.18,borderColor:'var(--gold)'},{scale:1}],340);
     }
+    document.querySelectorAll('.hand .stats b').forEach((el,i)=>{
+      if (+el.textContent!==old.stats[i]) counter(el,old.stats[i]);
+    });
   }
   function feedback(old,impact=0) {
     const p=g.hero;
     if (prefs.speed) for (const [id,from,to] of [['bolt',old.ap,g.ap],['star',old.glory,p.glory],['skull',old.risk,p.risk]]) {
       if (to===from) continue;
-      const target=$(`.resources .${id}`);
+      const target=$(`.resources .${id}:last-of-type`);
       if (!target) continue;
       const collect=to>from && id!=='bolt' && old.pos!==p.pos;
       const delay=collect?535:id==='bolt'?0:impact;
       if (collect) mote($('.tile.current'),target,id,to-from);
       else delta(target.parentElement,to-from,delay);
-      counter(target.parentElement.querySelector('b'),from,delay);
+      if (id==='skull') counter(target.nextElementSibling,from,delay);
       animate(target,[{scale:1},{scale:1.32,filter:'brightness(1.65)'},{scale:1}],380,delay);
     }
     if (p.hp!==old.hp) {

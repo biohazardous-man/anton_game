@@ -88,7 +88,7 @@ function itemRow(zone,idx) {
 }
 function gearDialog() {
   const p = g.hero, h = heroes[p.id], n = p.gear.filter(id=>adventures[id].kind==='boon').length;
-  return dialog('Инвентарь',`<p>Преимущества: ${n}/${h.boons} · Сокровища: ${g.treasures(p).length}/${g.capacity(p)}</p>
+  return dialog('Инвентарь',`${stats(p)}<p>Преимущества: ${n}/${h.boons} · Сокровища: ${g.treasures(p).length}/${g.capacity(p)}</p>
     ${p.gear.map((_,i)=>itemRow('gear',i)).join('')}
     ${p.curses.map(id=>`<h3>${adventures[id].name}</h3><p>${adventures[id].text}</p>${cardCaption(id)}`).join('')}
     ${btn('protect',`Автозащита: ${p.noProtection?'выкл.':'вкл.'}`,'secondary')}

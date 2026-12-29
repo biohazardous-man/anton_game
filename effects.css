@@ -14,7 +14,6 @@ body:has(#modal.board-quest[inert])::after { background:#05071675; backdrop-filt
 .fx-count i { grid-area:1/1; }
 .fx-count [data-from] { opacity:0; }
 .fx-count [data-from]::before { content:attr(data-from); }
-.resources > div { position:relative; }
 .fx-change {
   position:absolute; z-index:6; top:100%; left:50%; pointer-events:none;
   padding:2px 6px; border-radius:5px; background:#0b0f19ed; box-shadow:0 2px 8px #0007;
