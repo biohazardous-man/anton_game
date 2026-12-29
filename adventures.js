@@ -150,6 +150,7 @@ const Pack = (() => {
   }
 
   function springTrap(g,id,p) {
+    g.onEvent?.('trap',p.pos);
     const room = g.board[p.pos];
     const dc = cards[id].dc + (room==='r80' || room==='r96' ? 2 : 0) + (g.buffs.a30 ? 1 : 0);
     let points = 0;

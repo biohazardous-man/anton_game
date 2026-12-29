@@ -2,7 +2,6 @@
 
 const statNames = ['Бой', 'Магия', 'Скорость'];
 const directions = [[0,-1],[1,0],[0,1],[-1,0]];
-const die = () => 1 + Math.floor(Math.random() * 6);
 const at = (x,y) => `${x},${y}`;
 const coords = pos => pos.split(',').map(Number);
 function neighbors(pos) {
@@ -68,10 +67,18 @@ class Game {
     this.log.unshift({text,icon,round:this.round});
     if (this.log.length>100) this.log.pop();
   }
+  die() {
+    const n = 1 + Math.floor(Math.random() * 6);
+    this.onEvent?.('die',n);
+    return n;
+  }
   draw(risk=false) {
     const deck = risk ? this.danger : this.deck;
     const pile = risk ? this.spent : this.discard;
-    if (!deck.length) deck.push(...shuffle(pile.splice(0)));
+    if (!deck.length && pile.length) {
+      deck.push(...shuffle(pile.splice(0)));
+      this.onEvent?.('shuffle');
+    }
     return deck.pop();
   }
   drawGlory() {
@@ -122,12 +129,12 @@ class Game {
   }
   roll(p,stat,dc,bonus=0) {
     const n = (stat==null?0:this.stat(p,stat))+bonus;
-    let d = die();
+    let d = this.die();
     if (d+n<dc && p.reroll) {
       this.note(`Неудача (${d}). Переброс: ${adventures[p.reroll].name}.`,'dice');
       this.useCharge(p,p.reroll);
       p.reroll = null;
-      d = die();
+      d = this.die();
     }
     const pass = d+n>=dc;
     this.note(`${stat==null?'Шанс':statNames[stat]}: ${d}${n?' + '+n:''} ${pass?'≥':'<'} ${dc}.`,'dice');
@@ -145,6 +152,7 @@ class Game {
       }
     }
     p.hp--;
+    p.wounds = (p.wounds||0)+1;
     this.note(`${heroes[p.id].name} теряет 1 здоровье.`,'heart');
     if (!p.hp) {
       if (p.id==='h101' && !p.skillLost && p.glory>=5) {
@@ -173,7 +181,7 @@ class Game {
     this.note(p ? `Победа: ${heroes[p.id].name}!` : 'Подземелье победило.','flag');
   }
   randomEncounters(risk) {
-    const rolls = Array.from({length:risk},die);
+    const rolls = Array.from({length:risk},()=>this.die());
     const events = rolls.filter(d=>d<=risk).map(()=>this.draw(true)).filter(Boolean);
     const priority = {curse:0,trap:1,monster:2};
     this.encounters.push(...events.sort((a,b)=>priority[adventures[a].kind]-priority[adventures[b].kind]));
@@ -199,6 +207,7 @@ class Game {
     const c = adventures[id];
     if (c.kind==='trap' && !p.disarmed && p.gear.includes('a37') && p.glory>=c.cost && !p.noProtection) {
       p.disarmed = true;
+      this.onEvent?.('item','a37',p);
       p.glory -= c.cost;
       (this.solo?this.spent:this.discard).push(id);
       this.note(`Обезвреживание: ловушка сброшена за ${c.cost} славы.`,'shield');
@@ -239,6 +248,7 @@ class Game {
     this.note(`${heroes[p.id].name}: сброшено «${adventures[id].name}».`,'bag');
   }
   useCharge(p,id) {
+    this.onEvent?.('item',id,p);
     if (p.charges[id]) p.charges[id]--;
     else this.discardGear(p,id);
   }
@@ -253,13 +263,14 @@ class Game {
     if (c.subtype==='Паразит' && room==='r99') cost = Math.ceil(cost/2);
     return Math.max(1,cost);
   }
-  restriction(id,lairIndex=-1) {
+  restriction(id,lairIndex=-1,target=this.target) {
     const c = adventures[id], p = this.hero;
     if (isRisk(id)) {
       if (this.battle || !(this.phase==='evil' || c.any && this.phase==='act')) return 'Нужна фаза злодеяний.';
       if (p.lair[lairIndex]?.used) return 'Уже атаковал в этот ход.';
-      if (!this.target?.hp || this.target===p || this.target.risk<this.price(id)) return 'У цели недостаточно риска.';
-      return Pack.restriction(this,id,this.target);
+      if (!target?.hp || target===p) return 'Выберите живого соперника.';
+      if (target.risk<this.price(id,target)) return 'У цели недостаточно риска.';
+      return Pack.restriction(this,id,target);
     }
     if (id==='a20' || id==='a39') return 'Сыграйте в ответ на атаку монстра.';
     if (this.battle && !(this.solo && this.battle.stage==='result' && c.kind==='treasure')) return 'Дождитесь конца боя.';
@@ -283,17 +294,18 @@ class Game {
     if (id==='a57' || id==='a24' && this.hero.gear.includes(id)) return Pack.destinations(this,this.hero.pos,id==='a57'?3:1);
     return null;
   }
-  play(index,lair=false,choice) {
+  play(index,lair=false,choice,targetIndex=this.targetIndex) {
     const p = this.hero, m = lair ? p.lair[index] : null;
     const id = lair ? m?.id : p.hand[index];
-    if (!id || this.restriction(id,lair?index:-1)) return;
+    const target = this.players[targetIndex];
+    if (!id || isRisk(id) && !target || this.restriction(id,lair?index:-1,target)) return;
     const options = this.choices(id);
     if (options && !options.includes(choice)) return;
     const c = adventures[id];
     (lair?p.lair:p.hand).splice(index,1);
     if (isRisk(id)) {
-      const target = this.target;
-      target.risk -= this.price(id);
+      this.targetIndex = targetIndex;
+      target.risk -= this.price(id,target);
       if (c.kind==='monster') this.fight('evil',this.targetIndex,id,m?.hp);
       else this.riskCard(id,target);
       return;
@@ -362,6 +374,20 @@ class Game {
       this.phase = this.locationPhase;
     } else if (this.phase==='act') this.phase = 'draw';
   }
+  sortHand(from,to) {
+    const hand = this.hero.hand;
+    if (this.battle || this.mapChoice || this.riskChoice || this.phase==='pass' || this.phase==='over') return;
+    if (from!==to && hand[from] && hand[to]) hand.splice(to,0,hand.splice(from,1)[0]);
+  }
+  discardLimit(zone,index) {
+    const p = this.hero;
+    if (this.phase!=='draw' || this.solo || !p.hand.length) return 'Сброс доступен в конце хода в хотсите.';
+    if (!['hand','gear','lair'].includes(zone) || !p[zone][index]) return 'Выберите карту для сброса.';
+    const id = zone==='lair'?p.lair[index].id:p[zone][index];
+    if (adventures[id].boss && p.hand.some(key=>!adventures[key].boss)) return 'Нельзя сбросить босса, пока есть другие карты.';
+    if (zone==='gear' && (adventures[id].kind!=='treasure' || id==='a41')) return 'Выберите сокровище без свойства «Довесок».';
+    return '';
+  }
   finishTurn(zone,index) {
     const p = this.hero;
     if (this.phase!=='draw') return;
@@ -369,12 +395,9 @@ class Game {
       if (zone==='draw') this.drawGlory();
     } else {
       if (p.hand.length) {
-        if (!['hand','gear','lair'].includes(zone) || !p[zone][index]) return;
-        if (adventures[zone==='lair'?p.lair[index].id:p[zone][index]].boss && p.hand.some(id=>!adventures[id].boss)) return;
+        if (this.discardLimit(zone,index)) return;
         if (zone==='gear') {
-          const id=p.gear[index];
-          if (adventures[id].kind!=='treasure' || id==='a41') return;
-          this.discardGear(p,id);
+          this.discardGear(p,p.gear[index]);
         } else {
           const card = p[zone].splice(index,1)[0];
           this.discard.push(zone==='lair'?card.id:card);

@@ -6,7 +6,7 @@ const saveKey = 'dungeon.tomb.v1';
 const camera = { zoom:1, x:0, y:0 };
 const kinds = {treasure:'Сокровище', boon:'Преимущество', instant:'Мгновенная', curse:'Проклятье', monster:'Монстр', trap:'Ловушка'};
 const statIcons = ['sword','magic','speed'];
-let g, panel = '', timer, drag, moved = false;
+let g, panel = '', timer, moved = false;
 let setup = [intro.hero], includeLegion = false;
 function toast(text) {
   const el = $('#notice');
@@ -27,7 +27,7 @@ function load() {
   return new Game([intro.hero],true);
 }
 function btn(action,label,cls='',disabled=false,title='') {
-  return `<button type="button" class="${cls}" data-act="${action}" ${disabled?'disabled':''} ${title?`aria-label="${title}" title="${title}"`:''}>${label}</button>`;
+  return `<button type="button" class="${cls}" data-act="${action}" ${disabled?'disabled':''} ${title?`aria-label="${title}" data-tip="${title}"`:''}>${label}</button>`;
 }
 function image(src,alt='',cls='') { return `<img draggable="false" class="${cls}" src="${src}" alt="${alt}">`; }
 function portrait(id) { return image(heroArt(id),'',`portrait ${id}`); }
@@ -65,13 +65,18 @@ function tileContent(id,pos) {
   const r = rooms[id];
   const people = pos ? g.players.filter(p => p.hp && p.pos===pos).sort((a,b)=>(a===g.hero)-(b===g.hero)) : [];
   const hazard = {'!':'Ловушка', '+':'Блок', '#':'Стена'};
-  const edges = Array.from(pos?Dungeon.exits(g,pos):r.exits,(symbol,i)=>hazard[symbol] && !(pos && Dungeon.cleared(g,pos,i)) ? `<b class="edge d${i}" title="${hazard[symbol]}">${symbol==='#'?'×':symbol}</b>`:'').join('');
+  const edges = Array.from(pos?Dungeon.exits(g,pos):r.exits,(symbol,i)=>{
+    if (!hazard[symbol]) return '';
+    const open = pos && Dungeon.cleared(g,pos,i);
+    return `<b class="edge d${i}${open?' opened':''}" title="${open?'Открыто':hazard[symbol]}">${open?icon('check',13):symbol==='#'?'×':symbol}</b>`;
+  }).join('');
   const rotate = g.flipped[id] && Dungeon.tunnels.includes(id);
   const upright = rotate && ['r80','r87','r92','r98'].includes(id);
   const scene = g.pixelArt ? image(scenery(r.art),'','landscape') :
     image(upright?`art/${id}-turn.webp`:r.photo,'',`landscape photo${rotate && !upright?' rotated':''}`);
-  return `${scene}<span class="values">${badge('star',r.glory)}${badge('skull',r.risk)}</span>
-    ${people.length?`<span class="pawns n${people.length}">${people.map(p=>image(heroArt(p.id),heroes[p.id].name,p.down?'down':'')).join('')}</span>`:''}
+  const flames = g.pixelArt && pos ? BoardFX.torches(r.art) : '';
+  return `${scene}${flames}<span class="values">${badge('star',r.glory)}${badge('skull',r.risk)}</span>
+    ${people.length?`<span class="pawns n${people.length}">${people.map(p=>`<img draggable="false" data-player="${g.players.indexOf(p)}" class="${p.down?'down':''}" src="${heroArt(p.id)}" alt="${heroes[p.id].name}">`).join('')}</span>`:''}
     ${edges}<strong>${r.name}</strong>`;
 }
 function mapView() {
@@ -82,10 +87,13 @@ function mapView() {
     const direct = walk && hint === '.' && !rooms[id].obstacle;
     const label = `${walk?'Перейти: ':''}${rooms[id].name}`;
     const sides = Dungeon.exits(g,pos);
-    const paths = neighbors(pos).map((cell,i) => i<2 && g.board[cell] && sides[i] !== '#' ? `<i class="path d${i}"></i>`:'').join('');
-    return `<div class="cell" style="--x:${x};--y:${y}">${paths}${btn(`${direct?'move':'room'}:${pos}`,tileContent(id,pos),`tile ${here?'current':walk?'walk':''}`,false,label)}</div>`;
+    const paths = neighbors(pos).map((cell,i) => i<2 && g.board[cell] && sides[i]!=='#' && Dungeon.exits(g,cell)[i+2]!=='#' ? `<i class="path d${i}"></i>`:'').join('');
+    return `<div class="cell" style="--x:${x};--y:${y}">${paths}
+      <button type="button" class="tile ${here?'current':walk?'walk':''}" data-pos="${pos}" data-act="${direct?'move':'room'}:${pos}" aria-label="${label}">${tileContent(id,pos)}</button></div>`;
   };
-  return `<div id="board" aria-label="Карта подземелья"><div id="field">
+  return `<div id="board" aria-label="Карта подземелья" style="--dusk:${-performance.now()}ms">
+    <span class="atmosphere" aria-hidden="true">${BoardFX.torches('board')}</span>
+    <div id="field">
     ${Object.entries(g.board).map(tile).join('')}
     ${options.map(pos=>{
       const [x,y] = coords(pos);
@@ -95,7 +103,7 @@ function mapView() {
     <div class="controls">${btn('zoom:1',icon('plus',17),'',false,'Приблизить')}${btn('zoom:-1',icon('minus',17),'',false,'Отдалить')}${btn('fit',icon('focus',18),'',false,'Показать всю карту')}</div>
   </div>`;
 }
-function positionMap() {
+function positionMap(follow=false) {
   const field = $('#field');
   if (!field) return;
   const map = $('#board');
@@ -103,17 +111,24 @@ function positionMap() {
   for (const slot of field.querySelectorAll('.slot')) cells.push(slot.dataset.act.slice(6));
   const points = cells.map(coords), xs = points.map(p=>p[0]), ys = points.map(p=>p[1]);
   const left = Math.min(...xs), top = Math.min(...ys), dx = Math.max(...xs)-left, dy = Math.max(...ys)-top;
-  const width = Math.min(232, (map.clientWidth-24)/(1.25+dx*1.14), (map.clientHeight-24)/(.76+dy*.87)) * camera.zoom;
-  field.style.cssText = `--tile:${width}px;left:calc(50% + ${camera.x-(left+dx/2)*width*1.14}px);top:calc(50% + ${camera.y-(top+dy/2)*width*.87}px)`;
-}
-function hand() {
-  const cards = g.hero.hand;
-  const hidden = (g.battle || g.riskChoice || g.mapChoice) && !g.solo;
-  return `<div class="hand"><div class="divider"><span>${icon('cards',17)}Карты в руке <b>${cards.length}</b></span></div>
-    <div class="fan ${cards.length>5?'wide':''}">${hidden ? '<p>Карты в руке скрыты</p>' : cards.map((id,i)=>{
-      const c = adventures[id];
-      return btn(`hand:${i}`,`<span class="drawing ${c.art}">${artwork(c)}</span>${badge(isRisk(id)?'skull':'star',g.price(id))}<strong>${c.name}</strong><small>${effect(c)}</small>`,`card ${c.art} ${isRisk(id)?'danger':''}`,false,`${c.name}: ${effect(c)}`);
-    }).join('') || '<p>На руке нет карт.</p>'}</div></div>`;
+  const w = map.clientWidth, h = map.clientHeight;
+  let width = Math.min(232, (w-24)/(1.25+dx*1.14), (h-24)/(.76+dy*.87)) * camera.zoom;
+  let cx = left+dx/2, cy = top+dy/2;
+  if (follow===true) {
+    const [x,y] = coords(g.hero.pos);
+    const clamp = (offset,space) => Math.sign(offset)*Math.min(Math.abs(offset),Math.abs(space)/2);
+    camera.x = clamp((cx-x)*width*1.14,w-24-width*(1+dx*1.14));
+    camera.y = clamp((cy-y)*width*.87,h-24-width*(.73+dy*.87));
+  }
+  let {x,y} = camera;
+  if (g.battle) {
+    [cx,cy] = coords(g.defender.pos);
+    width *= 1.4;
+    x = w>640 ? -w*.32 : 0;
+    y = 0;
+  }
+  field.cameraMotion?.cancel();
+  field.style.cssText = `--tile:${width}px;left:calc(50% + ${x-cx*width*1.14}px);top:calc(50% + ${y-cy*width*.87}px)`;
 }
 function targetList() {
   return `<div class="targets">${g.rivals.map(p => btn(`target:${g.players.indexOf(p)}`,`${portrait(p.id)}<span class="copy"><strong>${heroes[p.id].name}</strong><small>${icon('heart',14)}${p.hp} ${icon('skull',15)}${p.risk}</small></span>${g.target===p?icon('check'):''}`,`row ${g.target===p?'chosen':''}`)).join('')}</div>`;
@@ -144,22 +159,25 @@ function actions() {
   return `${heading('cards','Сброс и добор')}<p>${p.hand.length?'Сбросьте карту с руки, сокровище или монстра из логова. Рука пополнится до пяти карт.':'Рука пуста. Возьмите пять карт.'}</p>${p.hand.length?btn('gear','Выбрать из инвентаря','secondary',!p.lair.length&&!p.gear.some(id=>adventures[id].kind==='treasure')):btn('finish','Завершить ход','primary')}`;
 }
 function historyView() {
-  return `<ol class="history">${g.log.map((e,i)=>`${g.log[i-1]?.round!==e.round?`<li class="round">Ход ${e.round}</li>`:''}<li>${icon(e.icon,16)}<span>${e.text}</span></li>`).join('')}</ol>`;
+  return `<ol class="history">${g.log.map((e,i)=>`${g.log[i-1]?.round!==e.round?`<li class="round">Ход ${e.round}</li>`:''}<li class="entry log-${e.icon}">${icon(e.icon,16)}<span>${e.text}</span></li>`).join('')}</ol>`;
 }
-function render() {
+function render(before) {
   $('#top').innerHTML = `<div class="brand">${icon('tower',34)}<h1>Подземелье</h1></div>
     <div class="mode">${icon(g.solo?'user':'users')} ${g.solo?'Соло':'Хотсит'}<i></i>${icon('hour',16)} Ход ${g.round}</div>
-    <nav>${btn('rules',`${icon('book')}<span>Правила</span>`,'rules',false,'Правила')}${btn('new',`${icon('plus')}<span>Новая игра</span>`,'new',false,'Новая игра')}</nav>`;
+    <nav>${g.solo || g.phase==='pass' || g.phase==='over'?'':partyBar()}
+      ${btn('settings',icon('settings',20),'settings',false,'Анимации и звук')}
+      ${btn('rules',`${icon('book')}<span>Правила</span>`,'rules',false,'Правила')}${btn('new',`${icon('plus')}<span>Новая игра</span>`,'new',false,'Новая игра')}</nav>`;
   const table = $('#table');
   if (g.phase==='pass' || g.phase==='over') {
     const pass = g.phase==='pass', id = pass ? g.hero.id : g.winner;
     table.innerHTML = `<section class="curtain">${id?portrait(id):image(itemArt('skull'))}<small>${pass?'Передайте ход':g.winner?'Победа':'Поражение'}</small><h2>${id?heroes[id].name:'Герой пал'}</h2>
       <p>${pass?'Остальные игроки не должны видеть вашу руку.':g.winner?g.solo?'Три задания выполнены. Вы вернулись ко входу.':g.rivals.length && g.hero.done.length===3?'Три задания выполнены.':'Остался один герой.':'Подземелье забрало ещё одного героя.'}</p>
-      ${pass?btn('advance','Начать ход','primary'):btn('new','Новая игра','primary')}${!pass?btn('journal','Журнал партии','secondary'):''}</section>`;
+      ${pass?btn('advance','Начать ход','primary'):results()+btn('new','Новая игра','primary')+btn('journal','Журнал партии','secondary')}</section>`;
   } else {
     table.innerHTML = `${dashboard()}<div class="center">${mapView()}${hand()}</div>
       <aside class="right rail"><section class="actions">${actions()}</section><section class="journal">${heading('log','Журнал',btn('journal',icon('expand',16),'',false,'Открыть журнал'))}${historyView()}</section></aside>`;
     positionMap();
   }
   showDialog();
+  if (before!==undefined) FX.after(before);
 }

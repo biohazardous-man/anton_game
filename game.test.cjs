@@ -240,6 +240,78 @@ test('Raka returns as undead but cannot revive again without glory',()=>{
   assert.equal(g.winner,null);
 });
 
+test('a new order in the hand persists and cannot change the turn or a hidden hand',()=>{
+  const {g}=game(['h103','h105']);
+  const p=g.hero;
+  p.hand=['a51','a14','a27'];
+  g.sortHand(2,0);
+  assert.deepEqual([...p.hand],['a51','a14','a27']);
+  g.advance();
+  g.sortHand(2,0);
+  g.sortHand(0,3);
+  assert.deepEqual([...p.hand],['a27','a51','a14']);
+  assert.equal(g.phase,'evil');
+  assert.equal(g.ap,2);
+  assert.equal(p.glory,1);
+});
+
+test('a targeted play charges the dropped opponent, not the previously selected one',()=>{
+  const {g}=game(['h103','h105','h106']);
+  g.advance();
+  const [original,other]=g.rivals;
+  const index=g.players.indexOf(other);
+  g.hero.hand=['a6'];
+  original.risk=4;
+  g.play(0,false,'',index);
+  assert.equal(g.target,original);
+  assert.equal(g.hero.hand.length,1);
+  assert.equal(other.risk,1);
+  other.risk++;
+  g.play(0,false,'',index);
+  assert.equal(g.defender,other);
+  assert.equal(original.risk,4);
+  assert.equal(other.risk,0);
+  assert.equal(g.hero.hand.length,0);
+});
+
+test('the last wound credits the defender, even if a different player controls the monster',()=>{
+  const {g,dice}=game(['h103','h104']);
+  const defender=g.target;
+  defender.reserve=1;
+  g.fight('evil',g.targetIndex,'a6');
+  dice(6,1,1,6);
+  g.strike(0);
+  assert.equal(defender.wounds,1);
+  g.strike(0);
+  assert.equal(Object.values(defender.kills).reduce((a,b)=>a+b),1);
+  assert.equal(g.hero.kills,undefined);
+  g.finishBattle();
+  const saved=JSON.parse(JSON.stringify(g)).players[g.targetIndex];
+  assert.equal(saved.wounds,1);
+  assert.equal(Object.values(saved.kills)[0],1);
+});
+
+test('an automatic shield stops a hit without adding a wound to the final score',()=>{
+  const {g}=game();
+  g.hero.gear=['a51'];
+  g.wound(g.hero,0);
+  assert.equal(g.hero.hp,6);
+  assert.equal(g.hero.wounds||0,0);
+  g.wound(g.hero,0);
+  assert.equal(g.hero.wounds,1);
+});
+
+test('drawing from an empty pile recycles only the matching cards',()=>{
+  const {g}=game();
+  g.deck=[];g.danger=[];g.spent=['a27'];g.discard=['a50','a7'];
+  g.advance();
+  assert.equal(g.draw(true),'a27');
+  assert.equal(g.draw(),'a7');
+  assert.equal(g.draw(),'a50');
+  assert.equal(g.draw(),undefined);
+  assert.equal(g.spent.length+g.discard.length,0);
+});
+
 test('a magic reroll is paid once, before applying wounds',()=>{
   const {g,dice,Combat}=game(['h106']);
   g.fight('risk',0,'a17');

@@ -70,6 +70,7 @@ const Combat = {
     if (id==='a4') {
       p.glory--;
       p.darkness=b.darkness=true;
+      g.onEvent?.('item',id,p);
     } else if (adventures[id]) {
       p.glory-=adventures[id].cost;
       g.discard.push(take(p.hand,id));
@@ -120,7 +121,7 @@ const Combat = {
       if (!forms.includes(stat)) stat=forms[0];
     }
     const power=this.power(g,stat,reply), defense=g.stat(p,stat)+Number(revenge);
-    const roll={stat,reply,power,defense,a:die(),d:die(),used:[]};
+    const roll={stat,reply,power,defense,a:g.die(),d:g.die(),used:[]};
     b.rolls.push(roll);
     b.stage='roll';
     this.compare(g);
@@ -142,7 +143,7 @@ const Combat = {
     if (id==='h106') p.glory--;
     else g.useCharge(p,id);
     roll.used.push(p.id);
-    roll[side]=die();
+    roll[side]=g.die();
     this.compare(g);
   },
   compare(g) {
@@ -164,6 +165,10 @@ const Combat = {
     else {
       const damage=Math.min(b.hp,this.damage(g,p,r.stat,m));
       b.hp-=damage;
+      if (!b.hp) {
+        p.kills ??= {};
+        p.kills[m.name] = (p.kills[m.name] || 0)+1;
+      }
       if (!b.quest) p.glory+=damage;
       g.note(`${m.name}: −${damage} здоровья${b.quest?'':` · +${damage} славы`}.`,'sword');
       if (b.id==='a40' && !b.hp) {
@@ -174,9 +179,14 @@ const Combat = {
   },
   damage(g,winner,stat,enemy) {
     let damage=1;
-    if (stat===0 && winner.gear.includes('a32') || stat===1 && winner.gear.includes('a10')) damage++;
+    const bonus = ['a32','a10'][stat];
+    if (bonus && winner.gear.includes(bonus)) {
+      g.onEvent?.('item',bonus,winner);
+      damage++;
+    }
     if (stat===0 && winner.gear.includes('a52')) {
-      const res = enemy.stats ? die()+enemy.stats[0]>=5 : g.roll(enemy,0,5);
+      g.onEvent?.('item','a52',winner);
+      const res = enemy.stats ? g.die()+enemy.stats[0]>=5 : g.roll(enemy,0,5);
       if (!res) damage++;
     }
     return damage;

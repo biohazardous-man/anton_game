@@ -129,9 +129,9 @@ const Missions = {
       return g.fight('quest',g.turn,null,undefined,id);
     } else if (id==='q63' || id==='q68') {
       if (extra) p.glory -= 2;
-      const rolls = [die()];
-      if (id==='q63') rolls.push(die());
-      if (extra) rolls.push(die());
+      const rolls = [g.die()];
+      if (id==='q63') rolls.push(g.die());
+      if (extra) rolls.push(g.die());
       const success = id==='q63' ? rolls.includes(+choice) : Math.max(...rolls)>=5;
       g.note(`«${q.name}» · цель: ${id==='q63'?choice:'5+'}. Выпало: ${rolls.join(', ')}. ${success?'Успех!':'Неудача.'}`, 'dice');
       if (!success) return;
@@ -169,7 +169,7 @@ const Missions = {
       const mark = done ? 'check' : id===g.common ? 'users' : 'pin';
       const state = done ? 'done' : this.matches(g,id) ? 'here' : '';
       const prefix = g.droppedEscorts?.[id] ? 'Жетон: ' : p.tracking.includes(id) ? 'В пути: ' : '';
-      return btn(`quest:${id}`,`<span class="mini ${q.art}">${artwork(q)}</span><span class="copy"><strong>${q.name}</strong><small>${icon(mark,13)}${prefix}${label}</small></span>${icon('arrow',15)}`,`quest row ${state}`);
+      return btn(`quest:${id}`,`<span class="mini ${q.art}">${artwork(q)}</span><span class="copy"><strong>${q.name}</strong><small>${icon(mark,13)}${prefix}${label}</small></span>${done?'<span class="stamp">Готово</span>':icon('arrow',15)}`,`quest row ${state}`);
     }).join('');
     if (g.solo) return rows + `<p class="goal ${p.done.length===3?'here':''}">${icon('flag',16)}${p.done.length===3?'Вернитесь ко входу!':'После 3 заданий вернитесь ко входу.'}</p>`;
     return rows + (g.common ? `<p class="goal">${icon('users',16)}Общее задание доступно всем.</p>` : '');

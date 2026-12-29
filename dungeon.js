@@ -195,6 +195,8 @@ const Dungeon = {
     if (exit==='+' || exit==='!') {
       const i = neighbors(p.pos).indexOf(pos), edge = `${p.pos}:${i}`;
       const bonus = (p.gear.includes('a46')?2:0) + (exit==='!' && p.gear.includes('a37')?1:0);
+      if (p.gear.includes('a46')) g.onEvent?.('item','a46',p);
+      if (exit==='!' && p.gear.includes('a37')) g.onEvent?.('item','a37',p);
       if (!g.roll(p,2,this.check(g,g.board[p.pos],i),bonus)) {
         if (exit==='!') {
           g.wound(p,'exit');
@@ -239,6 +241,7 @@ const Dungeon = {
     if (obstacle==='spikes' || obstacle==='pit' || obstacle==='tentacles') {
       const ignore = obstacle==='tentacles' && !p.down && g.objectives.includes('q69');
       const bonus = obstacle!=='tentacles' && p.gear.includes('a34') ? 2 : 0;
+      if (bonus) g.onEvent?.('item','a34',p);
       if (!ignore && !g.roll(p,2,dc,bonus)) {
         if (obstacle==='spikes') {
           g.wound(p,'spikes');

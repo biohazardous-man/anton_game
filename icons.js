@@ -22,6 +22,7 @@ const shapes = {
   cards:'<rect x="10" y="4" width="11" height="17" rx="2"/><path d="M7 5 2 7l4 14 2-1M15.5 9l2 3.5-2 3.5-2-3.5Z"/>',
   deck:'<path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>',
   dice:'<rect x="3" y="3" width="18" height="18" rx="3"/><path stroke-width="3" d="M8 8h.1m8 0h.1M8 16h.1m8 0h.1m-4-4h.1"/>',
+  settings:'<path d="M3 5h4m4 0h10M3 12h11m4 0h3M3 19h6m4 0h8"/><circle cx="9" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="19" r="2"/>',
   shield:'<path d="m12 2 9 4v5c0 5-4 9-9 11-5-2-9-6-9-11V6Z"/><path d="m8 12 3 3 5-6"/>',
   flag:'<path d="M5 22V3m0 1c6-4 8 4 15 0v10c-7 4-9-4-15 0"/>',
   log:'<path d="M6 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm1 0v18m4-13h5m-5 4h5"/>',
