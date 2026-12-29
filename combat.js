@@ -10,7 +10,7 @@ const Combat = {
     const p = g.defender;
     if (source==='mirror') {
       const stats = statNames.map((_,i)=>g.stat(p,i));
-      b.mirror = {name:'Двойник',art:'ghost',subtype:'Исчадие',hp:1,stats,attack:stats.indexOf(Math.max(...stats))};
+      b.mirror = {name:'Двойник',subtype:'Исчадие',hp:1,stats,attack:stats.indexOf(Math.max(...stats))};
     }
     const m = this.monster(b);
     if (!m) return;

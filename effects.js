@@ -2,30 +2,31 @@
 
 const FX = (()=>{
   const key = 'dungeon.effects.v1';
-  const prefs = {speed:matchMedia('(prefers-reduced-motion: reduce)').matches?0:1,volume:.38,ambient:true};
+  const prefs = {speed:matchMedia('(prefers-reduced-motion: reduce)').matches?0:1,volume:.38,music:.32};
   function apply() {
     const root=document.documentElement;
     root.classList.toggle('no-motion',!prefs.speed);
     root.style.setProperty('--motion',prefs.speed);
-    Sfx.set(prefs.volume,prefs.ambient);
+    Sfx.set(prefs.volume,prefs.music);
   }
   function init() {
-    try { Object.assign(prefs,JSON.parse(localStorage.getItem(key))); }
-    catch { toast('Не удалось прочитать настройки эффектов.'); }
+    try {
+      const saved=JSON.parse(localStorage.getItem(key));
+      for (const id in prefs) prefs[id]=saved?.[id] ?? prefs[id];
+    } catch { toast('Не удалось прочитать настройки эффектов.'); }
     apply();
   }
   function settings() {
+    const slider=(id,label)=>`<label class="preference">${label} · <output id="${id}-value" for="${id}">${Math.round(prefs[id]*100)}%</output>
+      <input id="${id}" type="range" min="0" max="100" value="${Math.round(prefs[id]*100)}"></label>`;
     return dialog('Настройки',`<label class="preference">Скорость анимаций<select id="motion">
       ${[[1,'Обычная'],[.55,'Быстрая'],[0,'Без анимаций']].map(([value,label])=>`<option value="${value}" ${value===prefs.speed?'selected':''}>${label}</option>`).join('')}</select></label>
-      <label class="preference">Громкость · <output id="volume-value">${Math.round(prefs.volume*100)}%</output>
-      <input id="volume" type="range" min="0" max="100" value="${Math.round(prefs.volume*100)}"></label>
-      <label class="option"><input id="ambient" type="checkbox" ${prefs.ambient?'checked':''}>Звуки подземелья</label>
-      <label class="option"><input type="checkbox" id="pixelArt" ${g.pixelArt?'checked':''}>Пиксельные иллюстрации</label>`);
+      ${slider('volume','Общая громкость')}
+      ${slider('music','Музыка')}`);
   }
   function change(el) {
     if (el.id==='motion') prefs.speed=+el.value;
-    else if (el.id==='ambient') prefs.ambient=el.checked;
-    else if (el.id==='volume') prefs.volume=+el.value/100;
+    else if (el.id==='volume' || el.id==='music') prefs[el.id]=el.value/100;
     else return false;
     apply();
     if (el.id==='volume') Sfx.play('dice');
@@ -34,7 +35,11 @@ const FX = (()=>{
     return true;
   }
   modal.addEventListener('input',e=>{
-    if (e.target.id==='volume') $('#volume-value').value=e.target.value+'%';
+    const {id,value}=e.target;
+    if (id!=='volume' && id!=='music') return;
+    $(`#${id}-value`).value=value+'%';
+    prefs[id]=value/100;
+    Sfx.set(prefs.volume,prefs.music);
   });
   function animate(el,frames,ms,delay=0) {
     if (!prefs.speed || !el) return null;

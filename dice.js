@@ -22,7 +22,8 @@ const DiceFX = (() => {
   }
   function arena(b=g.battle,attacker=g.hero) {
     const p=g.players[b.target], m=Combat.monster(b), enemy=m?m.name:heroes[attacker.id].name, name=heroes[p.id].name;
-    const art=m?artwork(b.quest?quests[b.quest]:m):portrait(attacker.id);
+    const art=b.mirror ? image(heroArt(p.id),'','portrait mirror') :
+      m ? artwork(b.quest?quests[b.quest]:m) : portrait(attacker.id);
     const r=b.rolls.at(-1);
     const right=b.private || b.stage==='reply' || b.stage==='discard' || b.stage==='steal' && r.diff>0;
     const turn=right?'right':b.stage==='ready' || b.stage==='steal'?'left':'';
@@ -187,5 +188,5 @@ const DiceFX = (() => {
     }
     return at;
   }
-  return {arena,choice,after};
+  return {arena,choice,after,dieView};
 })();

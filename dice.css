@@ -68,6 +68,7 @@ dialog:has(.versus) { overflow-x:hidden; }
   box-shadow:0 0 0 2px var(--gold),0 0 18px #efc5794d;
   border-radius:7px;
 }
+.versus .mirror { scale:-1 1; filter:grayscale(.8) brightness(1.2); }
 .versus .defeated > img { filter:grayscale(1); opacity:.2; }
 .versus .life { gap:2px; --heart-size:clamp(15px,4vw,17px); }
 .in-battle .life { --heart-size:14px; }

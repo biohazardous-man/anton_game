@@ -2,11 +2,12 @@
 
 const Sfx = (() => {
   const Audio = window.AudioContext || window.webkitAudioContext;
+  const soundtrack = document.getElementById('soundtrack');
   const voices = new Set();
   const random = (low,high) => low + Math.random() * (high-low);
-  let ctx, master, room, noise, timer, volume = 0, ambient = false;
+  let ctx, master, noise, volume = 0, music = 0;
 
-  function effect(name,output) {
+  function effect(name) {
     const now = ctx.currentTime;
     function pulse(delay,duration,level,from,to=from,wave='noise',attack=.002) {
       const start = now + delay, end = start + duration;
@@ -15,7 +16,7 @@ const Sfx = (() => {
       gain.setValueAtTime(0,start);
       gain.linearRampToValueAtTime(level,start+attack);
       gain.exponentialRampToValueAtTime(level*.01,end);
-      envelope.connect(output);
+      envelope.connect(master);
 
       let source, pitch;
       if (wave==='noise') {
@@ -99,36 +100,23 @@ const Sfx = (() => {
           pulse(random(.09,.56),.48,.027,hz,hz*.995,'sine');
         }
         break;
-      case 'torch':
-        pulse(0,.32,.034,580,180);
-        for (let i=0;i<3;i++) pulse(random(0,.18),random(.018,.056),random(.014,.046),3400,700);
-        break;
-      case 'drop': {
-        const hz = random(620,880);
-        pulse(0,.11,.022,hz,hz*2,'sine');
-        pulse(.21,.17,.007,hz,hz*2,'sine');
-        break;
-      }
-      case 'echo':
-        for (let i=0;i<3;i++) pulse(i*.32,.8,.026/(i+1),143,90,'sine',.1);
-        break;
     }
   }
 
-  function schedule() {
-    clearTimeout(timer);
-    if (!ambient || !volume || document.hidden || ctx.state!=='running') return;
-    timer = setTimeout(() => {
-      const n = Math.random();
-      effect(n<.78?'torch':n<.94?'drop':'echo',room);
-      schedule();
-    },random(420,1650));
+  function playMusic() {
+    if (!music || !soundtrack.paused || soundtrack.error) return;
+    soundtrack.play().catch(error=>{
+      // A pause can interrupt loading. A touch may not unlock audio until pointerup.
+      if (error.name!=='AbortError' && error.name!=='NotAllowedError') console.warn(error);
+    });
   }
 
   function sync() {
     if (!ctx) return;
     master.gain.value = document.hidden ? 0 : volume;
-    room.gain.value = ambient ? 1 : 0;
+    soundtrack.volume = music*volume;
+    if (document.hidden || !volume || !music) soundtrack.pause();
+    else playMusic();
     if (volume && !document.hidden) {
       // Some browsers require another gesture after an interruption.
       ctx.resume().catch(() => {});
@@ -137,21 +125,18 @@ const Sfx = (() => {
       voices.clear();
       ctx.suspend().catch(() => {});
     }
-    schedule();
   }
 
   function unlock() {
-    if (!Audio || !volume || document.hidden || ctx?.state==='running') return;
+    if (!Audio || !volume || document.hidden) return;
+    if (ctx?.state==='running') return playMusic();
     if (!ctx) {
       try { ctx = new Audio(); } catch { return; }
       master = ctx.createGain();
       master.connect(ctx.destination);
-      room = ctx.createGain();
-      room.connect(master);
       noise = ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
       const data = noise.getChannelData(0);
       for (let i=0;i<data.length;i++) data[i] = random(-1,1);
-      ctx.onstatechange = schedule;
     }
     sync();
   }
@@ -159,13 +144,13 @@ const Sfx = (() => {
   document.addEventListener('visibilitychange',sync);
   for (const event of ['pointerdown','pointerup','keydown','keyup']) document.addEventListener(event,unlock,true);
   return {
-    set(level,enabled) {
+    set(level,musicLevel) {
       volume = Math.max(0,Math.min(1,level));
-      ambient = enabled;
+      music = Math.max(0,Math.min(1,musicLevel));
       sync();
     },
     play(name) {
-      if (ctx?.state==='running' && volume && !document.hidden) effect(name,master);
+      if (ctx?.state==='running' && volume && !document.hidden) effect(name);
     }
   };
 })();

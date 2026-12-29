@@ -196,7 +196,8 @@ function zoom(step) {
 function act(action) {
   const parts=action.split(':'), [cmd,a,b,c] = parts;
   if (cmd==='close' && panel.startsWith('tutorial:')) {
-    panel=panel.split(':')[1];
+    const origin=panel.split(':')[1];
+    panel=origin==='table'?'':origin;
     return showDialog();
   }
   if (cmd!=='target') panel = '';
@@ -214,14 +215,17 @@ function act(action) {
       panel='new'; return showDialog();
   }
   const before = FX.capture(cmd,a,b,c);
+  before.ended=playAction(parts);
+  delete g.onEvent;
+  save();
+  render(before);
+}
+
+// The tutorial uses the same turn rules without saving its moves.
+function playAction(parts) {
+  const [cmd,a,b,c]=parts;
   switch(cmd) {
-    case 'start': {
-      const current = new Game(setup,false,includeLegion);
-      current.pixelArt=g.pixelArt;
-      g=current;
-      resetView();
-      break;
-    }
+    case 'start': g=new Game(setup,false,includeLegion); resetView(); break;
     case 'advance': g.advance(); resetView(); break;
     case 'target': g.targetIndex=+a; break;
     case 'finish': g.finishTurn(a,+b); resetView(); break;
@@ -259,10 +263,7 @@ function act(action) {
     case 'resolve': g.finishBattle(a,+b); break;
     case 'duelTarget': g.duel(+a,+b); break;
   }
-  before.ended=g.settle();
-  delete g.onEvent;
-  save();
-  render(before);
+  return g.settle();
 }
 modal.addEventListener('cancel',e=>{
   e.preventDefault();
@@ -271,7 +272,6 @@ modal.addEventListener('cancel',e=>{
 modal.addEventListener('change',e=>{
   if (FX.change(e.target)) return;
   if (e.target.id==='legion') { includeLegion=e.target.checked; return; }
-  if (e.target.id==='pixelArt') { g.pixelArt=e.target.checked; save(); render(); return; }
   const i = +e.target.dataset.player, j = setup.indexOf(e.target.value);
   if (j>=0) setup[j] = setup[i];
   setup[i] = e.target.value;
@@ -292,7 +292,6 @@ document.addEventListener('wheel',e=>{
   e.preventDefault();
   zoom(-Math.sign(e.deltaY));
 },{passive:false});
-document.body.style.setProperty('--board',`url(${scenery('board')})`);
 g = load();
 if (g.battle || g.riskChoice || g.phase==='draw') {
   g.settle();

@@ -2,15 +2,6 @@
 
 const BoardFX = (() => {
   const tile = pos => $(`#field .tile[data-pos="${pos}"]`);
-  const lights = {
-    board:[[18,114,5],[541,114,5],[18,277,5],[541,277,5]],
-    gate:[[37,57,4],[107,57,4]], fire:[[25,52,7],[118,52,7]], crypt:[[42,53,5],[101,53,5]]
-  };
-  function torches(scene) {
-    if (!lights[scene]) return '';
-    const [w,h] = scene==='board' ? [560,400] : [144,104];
-    return lights[scene].map(([x,y,r])=>`<i class="torch ${scene}" aria-hidden="true" style="left:${100*x/w}%;top:${100*y/h}%;width:${200*r/w}%;height:${200*r/h}%;--lag:${-x*y%2300}ms"></i>`).join('');
-  }
 
   function exitCheck(from,i) {
     const symbol = Dungeon.exits(g,from)[i];
@@ -238,5 +229,5 @@ const BoardFX = (() => {
     if (placed) tile(placed).parentElement.classList.add('landed');
     hazards(before);
   }
-  return {after,capture,route,highlight,quest,torches,reframe};
+  return {after,capture,route,highlight,quest,reframe};
 })();

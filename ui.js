@@ -7,7 +7,7 @@ const camera = { zoom:1, x:0, y:0 };
 const kinds = {treasure:'Сокровище', boon:'Преимущество', instant:'Мгновенная', curse:'Проклятье', monster:'Монстр', trap:'Ловушка'};
 const statIcons = ['sword','magic','speed'];
 let g, panel = '', timer, moved = false;
-let setup = [intro.hero], includeLegion = false;
+let setup = [intro.hero], includeLegion = false, firstVisit = false;
 function toast(text) {
   const el = $('#notice');
   el.textContent = text;
@@ -16,14 +16,19 @@ function toast(text) {
   timer = setTimeout(() => el.hidden = true, 3300);
 }
 function save() {
+  firstVisit=false;
   try { localStorage.setItem(saveKey,JSON.stringify(g)); }
   catch { toast('Браузер не сохранил ход. Проверьте доступ к локальному хранилищу.'); }
 }
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(saveKey));
-    if (data) return Object.assign(Object.create(Game.prototype), data);
+    if (data) {
+      delete data.pixelArt;
+      return Object.assign(Object.create(Game.prototype), data);
+    }
   } catch { toast('Не удалось открыть сохранение.'); }
+  firstVisit=true;
   return new Game([intro.hero],true);
 }
 function btn(action,label,cls='',disabled=false,title='') {
@@ -31,7 +36,7 @@ function btn(action,label,cls='',disabled=false,title='') {
 }
 function image(src,alt='',cls='') { return `<img draggable="false" class="${cls}" src="${src}" alt="${alt}">`; }
 function portrait(id) { return image(heroArt(id),'',`portrait ${id}`); }
-function artwork(c) { return c.photo && !g.pixelArt ? image(c.photo,'','photo') : image(itemArt(c.art)); }
+function artwork(c) { return image(c.photo,'','photo'); }
 function badge(id,n) { return `<span class="badge">${icon(id,15)}${n}</span>`; }
 function heading(id,text,end='') { return `<h2>${icon(id,21)}${text}${end}</h2>`; }
 function stats(p) {
@@ -83,10 +88,8 @@ function tileContent(id,pos) {
   }).join('');
   const rotate = g.flipped[id] && Dungeon.tunnels.includes(id);
   const upright = rotate && ['r80','r87','r92','r98'].includes(id);
-  const scene = g.pixelArt ? image(scenery(r.art),'','landscape') :
-    image(upright?`art/${id}-turn.webp`:r.photo,'',`landscape photo${rotate && !upright?' rotated':''}`);
-  const flames = g.pixelArt && pos ? BoardFX.torches(r.art) : '';
-  return `${scene}${flames}<span class="values">${badge('star',r.glory)}${badge('skull',r.risk)}</span>
+  const scene = image(upright?`art/${id}-turn.webp`:r.photo,'',`landscape photo${rotate && !upright?' rotated':''}`);
+  return `${scene}<span class="values">${badge('star',r.glory)}${badge('skull',r.risk)}</span>
     ${people.length?`<span class="pawns n${people.length}">${people.map(p=>`<img draggable="false" data-player="${g.players.indexOf(p)}" class="${p.down?'down':''}" src="${heroArt(p.id)}" alt="${heroes[p.id].name}">`).join('')}</span>`:''}
     ${edges}<strong>${r.name}</strong>`;
 }
@@ -102,7 +105,7 @@ function mapView() {
       <button type="button" class="tile ${here?'current':walk?'walk':''}" data-pos="${pos}" ${id===entrance?'data-entrance':''} data-act="${direct?'move':'room'}:${pos}" aria-label="${label}">${tileContent(id,pos)}</button></div>`;
   };
   return `<div id="board" aria-label="Карта подземелья" style="--dusk:${-performance.now()}ms">
-    <span class="atmosphere" aria-hidden="true">${BoardFX.torches('board')}</span>
+    <span class="atmosphere" aria-hidden="true"></span>
     <div id="field">
     ${Object.entries(g.board).map(tile).join('')}
     ${options.map(pos=>{
@@ -169,14 +172,15 @@ function renderTable(preview=false) {
   const table = $('#table');
   if (g.phase==='pass' || g.phase==='over') {
     const pass = g.phase==='pass', id = pass ? g.hero.id : g.winner;
-    table.innerHTML = `<section class="curtain">${id?portrait(id):image(itemArt('skull'))}<small>${pass?'Передайте ход':g.winner?'Победа':'Поражение'}</small><h2>${id?heroes[id].name:'Герой пал'}</h2>
+    table.innerHTML = `<section class="curtain">${id?portrait(id):icon('skull',88)}<small>${pass?'Передайте ход':g.winner?'Победа':'Поражение'}</small><h2>${id?heroes[id].name:'Герой пал'}</h2>
       ${g.winner?`<p>${g.solo?'Три задания выполнены. Вы вернулись ко входу.':g.rivals.length && g.hero.done.length===3?'Три задания выполнены.':'Остался один герой.'}</p>`:''}
       ${pass?btn('advance','Начать ход','primary')+tools():results()+btn('new','Новая игра','primary')}</section>`;
   } else {
-    const roll = g.solo && g.battle && (preview || g.battle.stage==='ready' && !Combat.responses(g).length);
+    const roll = g.battle && (preview || g.solo && g.battle.stage==='ready' && !Combat.responses(g).length);
     table.innerHTML = `<div class="center">${mapView()}${hand()}</div>
-      <aside class="rail">${dashboard()}<section class="actions${roll?' in-battle':''}">${roll?fightDialog(true):actions()}</section>
-        <section class="tasks">${Missions.questList(true)}</section>${tools()}</aside>`;
+      <aside class="rail">${dashboard()}<section class="actions${roll?' in-battle':''}">${roll?fightDialog(true):actions()}
+        ${firstVisit && !preview?btn('tutorial:table',`${icon('book',16)} Как играть? Учебный поход`,'learn-link'):''}</section>
+        <section class="tasks">${Missions.questList(!preview)}</section>${tools()}</aside>`;
     positionMap();
   }
 }

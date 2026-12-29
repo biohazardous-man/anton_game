@@ -28,26 +28,6 @@
 }
 @keyframes board-mist { from { transform:translate(-5%,-3%); opacity:.5; } to { transform:translate(5%,4%); } }
 @keyframes board-dust { from { transform:translate(-2%,6%); opacity:.24; } to { transform:translate(3%,-6%); } }
-#board .torch {
-  position:absolute; pointer-events:none; translate:-50% -100%; color:#ffb94b; --halo:#f6752361;
-  background:radial-gradient(ellipse at 50% 83%,#ffffc0,currentColor 34%,transparent 68%);
-  animation:torch-flame calc(.87s * var(--motion)) steps(5) calc(var(--dusk) + var(--lag)) infinite alternate;
-  transform-origin:50% 100%;
-}
-#board .torch.crypt { color:#f8bcff; --halo:#b457ff60; }
-#board .torch::before, #board .torch::after { content:''; position:absolute; }
-#board .torch::before { inset:-200%; background:radial-gradient(var(--halo),transparent 69%); box-shadow:0 9px 16px -12px #08080b80; border-radius:50%; }
-#board .torch::after {
-  left:55%; top:22%; width:2px; height:2px; background:currentColor; opacity:0; box-shadow:-4px 5px currentColor,2px 8px currentColor;
-  animation:torch-spark calc(3.1s * var(--motion)) ease-out calc(var(--dusk) + var(--lag)) infinite;
-}
-@keyframes torch-flame {
-  from { transform:scale(.86,.76) skewX(9deg); opacity:.56; }
-  36% { transform:scale(1.06,1.3) skewX(-5deg); }
-  63% { transform:scale(1,.91) skewX(6deg); opacity:.7; }
-  to { transform:scale(.93,1.12) skewX(-8deg); }
-}
-@keyframes torch-spark { 8% { opacity:1; } 28% { transform:translate(6px,-20px); opacity:0; } }
 
 #field .tile.trail { border-color:#82d8c0; box-shadow:0 0 0 2px #4c9a83,0 0 14px #7cefc378; }
 #field .path.trail { border-color:#ffeeac; background:#eebd6b; box-shadow:0 0 9px #f6bd59; }
