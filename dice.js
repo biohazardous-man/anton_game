@@ -20,9 +20,6 @@ const DiceFX = (() => {
   function sum(n,bonus) {
     return `<span class="dice-add">${n} ${bonus<0?'−':'+'} ${Math.abs(bonus)}</span> <b class="dice-total">= ${n+bonus}</b>`;
   }
-  function health(now,max) {
-    return `<span class="fighter-life">${badge('heart',now)}<span class="hp-meter" data-max="${max}" style="--hp:${now/max}" aria-hidden="true"><i></i><i></i></span></span>`;
-  }
   function arena(b=g.battle,attacker=g.hero) {
     const p=g.players[b.target], m=Combat.monster(b), enemy=m?m.name:heroes[attacker.id].name, name=heroes[p.id].name;
     const art=m?artwork(b.quest?quests[b.quest]:m):portrait(attacker.id);
@@ -31,9 +28,9 @@ const DiceFX = (() => {
     const turn=right?'right':b.stage==='ready' || b.stage==='steal'?'left':'';
     const hp=m?b.hp:attacker.hp;
     let body=`<div class="versus" data-turn="${turn}">
-      <div class="${hp?'':'defeated'}">${art}<strong>${enemy}</strong>${health(hp,m?m.hp:heroes[attacker.id].hp)}</div>
+      <div class="${hp?'':'defeated'}">${art}<strong>${enemy}</strong>${hearts(hp,m?m.hp:heroes[attacker.id].hp)}</div>
       ${icon(turn?'arrow':'sword',27)}
-      <div class="${p.hp?'':'defeated'}">${portrait(p.id)}<strong>${name}</strong>${health(p.hp,heroes[p.id].hp)}</div></div>`;
+      <div class="${p.hp?'':'defeated'}">${portrait(p.id)}<strong>${name}</strong>${hearts(p.hp,heroes[p.id].hp)}</div></div>`;
     if (!r) return body;
     const outcome=r.diff?`Сильнее: ${r.diff>0?name:enemy}`:'Ничья';
     body+=`<div class="roll dice-score"><b>${r.reply?'Контратака · ':''}${statNames[r.stat]}</b>
@@ -113,20 +110,14 @@ const DiceFX = (() => {
   }
   function healthChange(actor,from,to,delay) {
     if (from===to) return;
-    const meter=actor.querySelector('.hp-meter'), max=+meter.dataset.max;
-    const frames=[from,to].map(n=>({transform:`scaleX(${n/max})`}));
-    FX.counter(actor.querySelector('.badge'),from,delay);
-    FX.animate(meter.lastChild,frames,260,delay);
-    FX.animate(meter.firstChild,frames,420,delay+(to<from?230:0));
+    FX.animateHearts(actor.querySelector('.life'),from,to,delay);
     if (to>from) return;
     const damage=from-to, img=actor.querySelector('img');
     FX.animate(actor,[0,-6,5,-4,3,0].map(x=>({transform:`translateX(${x}px)`})),300,delay);
     FX.animate(img,[{filter:'none'},{filter:'sepia(1) saturate(5) hue-rotate(-35deg) brightness(1.6)',offset:.28},{filter:'none'}],260,delay);
-    const heart=icon('heart',23);
-    const pop=transient(actor,'dice-damage',`−${damage}<span>${heart}${heart}</span>`,[
+    transient(actor,'dice-damage',`−${damage}`,[
       {opacity:0,transform:'scale(.55)'},{opacity:1,transform:'translateY(-13px) scale(1.15)',offset:.3},
       {opacity:1,transform:'translateY(-25px)',offset:.77},{opacity:0,transform:'translateY(-34px)'}],690,delay);
-    pop.querySelectorAll('svg').forEach((half,i)=>FX.animate(half,[{transform:'none'},{transform:`translate(${i?6:-6}px,4px) rotate(${i?25:-25}deg)`}],400,delay+80));
     if (to) return;
     FX.animate(img,[{opacity:1,filter:'none'},{opacity:.2,filter:'grayscale(1)'}],160,delay+100);
     const pieces=[[-1,-1,'0 0,100% 0'],[1,-1,'100% 0,100% 100%'],[1,1,'100% 100%,0 100%'],[-1,1,'0 100%,0 0']];

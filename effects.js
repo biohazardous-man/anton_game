@@ -86,6 +86,30 @@ const FX = (()=>{
       {opacity:1,scale:1.24,filter:'brightness(1.7)',offset:.6},{opacity:1,scale:1,translate:'none'}],340,delay+65);
     enter.onfinish=()=>roll.replaceWith(number);
   }
+  function animateHearts(row,from,to,delay) {
+    if (!prefs.speed) return;
+    const healed=to>from;
+    for (let i=0;i<Math.abs(to-from);i++) {
+      const point=row.children[healed?from+i:from-1-i];
+      const face=point.firstElementChild, start=delay+i*105;
+      if (healed) {
+        animate(face,[{opacity:.25,filter:'grayscale(1)',scale:.7},
+          {opacity:1,filter:'brightness(1.7)',scale:1.55,offset:.55},{opacity:1,scale:1}],540,start);
+        continue;
+      }
+      animate(face,[{opacity:1,filter:'none',scale:1},{opacity:1,filter:'brightness(1.7)',scale:1.35,offset:.55},
+        {opacity:.25,filter:'grayscale(1)',scale:1}],165,start);
+      for (const side of [-1,1]) {
+        const half=face.cloneNode(true);
+        half.classList.add('heart-half');
+        point.append(half);
+        const split=animate(half,[{opacity:0,scale:1.3},{opacity:1,scale:1.3,offset:.04},
+          {opacity:1,translate:`${side*5}px -5px`,rotate:`${side*18}deg`,offset:.35},
+          {opacity:0,translate:`${side*13}px 17px`,rotate:`${side*65}deg`,scale:.7}],490,start+80);
+        split.onfinish=split.oncancel=()=>half.remove();
+      }
+    }
+  }
   function delta(el,n,delay) {
     if (!prefs.speed || !el || !el.offsetWidth) return;
     const tag=document.createElement('i');
@@ -179,26 +203,9 @@ const FX = (()=>{
     if (p.hp!==old.hp) {
       const healed=p.hp>old.hp, delay=healed?0:impact;
       if (healed) Sfx.play('heal');
-      counter($('.life b'),old.hp,delay);
-      delta($('.life'),p.hp-old.hp,delay);
-      for (let i=Math.min(p.hp,old.hp);i<Math.max(p.hp,old.hp);i++) {
-        const heart=$(`.life span:nth-child(${i+1})`);
-        if (healed) animate(heart,[{opacity:.25,filter:'grayscale(1)',scale:.7},
-          {opacity:1,filter:'brightness(1.7)',scale:1.55,offset:.55},{opacity:1,scale:1}],540,(i-old.hp)*80);
-        else {
-          animate(heart,[{opacity:1,filter:'none',scale:1},{opacity:1,filter:'brightness(1.6)',scale:1.35,offset:.22},
-            {opacity:.25,filter:'grayscale(1)',scale:1}],350,delay);
-          if (heart && prefs.speed) for (const side of [-1,1]) {
-            const half=heart.firstElementChild.cloneNode(true);
-            half.style.clipPath=side===1?'inset(0 0 0 50%)':'inset(0 50% 0 0)';
-            half.classList.add('heart-half');
-            heart.parentNode.append(half);
-            half.style.left=heart.offsetLeft+'px';half.style.width=heart.offsetWidth+'px';
-            const split=animate(half,[{transform:'none',opacity:1},{transform:`translate(${side*12}px,17px) rotate(${side*30}deg)`,opacity:0}],480,delay);
-            split.onfinish=()=>half.remove();
-          }
-        }
-      }
+      const life=$('.identity .life');
+      animateHearts(life,old.hp,p.hp,delay);
+      delta(life,p.hp-old.hp,delay);
     }
     const messages=[];
     const last=g.log[0];
@@ -239,7 +246,7 @@ const FX = (()=>{
       animate($('.scoreboard'),[{opacity:0,translate:'0 20px'},{opacity:1,translate:'0 0'}],450);
     } else if (old.hero===g.hero.id && old.phase!=='pass') feedback(old,impact);
   }
-  return {get speed(){return prefs.speed;},init,animate,openPopup,dismissPopup,counter,settings,change,capture,after};
+  return {get speed(){return prefs.speed;},init,animate,openPopup,dismissPopup,animateHearts,settings,change,capture,after};
 })();
 
 function partyBar() {

@@ -48,8 +48,11 @@ body:has(#modal.board-quest[inert])::after { background:#05071675; backdrop-filt
 .quest.done { position:relative; opacity:.82; }
 .quest.done .copy { padding-right:42px; }
 .stamp { position:absolute; right:0; color:#88c2a9; border:1px solid; outline:1px solid #88c2a97d; outline-offset:2px; border-radius:3px; rotate:-12deg; font:700 10px var(--serif); text-transform:uppercase; background:#122522f0; padding:4px; }
-.life { position:relative; }
-.life .heart-half { position:absolute; pointer-events:none; z-index:4; }
+.heart-half {
+  position:absolute; inset:0; pointer-events:none; z-index:4;
+  clip-path:polygon(0 0,58% 0,42% 45%,56% 55%,43% 100%,0 100%);
+}
+.heart-half + .heart-half { clip-path:polygon(100% 0,58% 0,42% 45%,56% 55%,43% 100%,100% 100%); }
 .fx-signal, .reward-mote, .table-tip { position:fixed; z-index:120; pointer-events:none; border:1px solid #947248; background:#121824f7; border-radius:7px; box-shadow:0 5px 20px #0009; color:#fff0d3; }
 .reward-mote { display:flex; align-items:center; padding:4px 8px; font-size:16px; gap:5px; }
 .fx-signal { text-align:center; top:10px; left:50%; transform:translateX(-50%); display:grid; gap:6px; width:max-content; max-width:90vw; padding:10px 18px; }

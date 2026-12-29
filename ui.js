@@ -45,12 +45,16 @@ function effect(c) {
   if (c.attachment) return 'Довесок';
   return c.slot || kinds[c.kind];
 }
+function hearts(hp,max) {
+  const heart=icon('heart',17);
+  const points=Array.from({length:max},(_,i)=>`<span${i<hp?'':' class="lost"'}>${heart}</span>`).join('');
+  return `<span class="life" role="img" aria-label="Здоровье: ${hp} из ${max}">${points}</span>`;
+}
 function dashboard() {
   const p = g.hero, h = heroes[p.id];
-  const hearts = Array.from({length:h.hp},(_,i)=>`<span class="${i<p.hp?'':'lost'}">${icon('heart',17)}</span>`).join('');
   return `<section class="profile">
     ${btn('hero',`${portrait(p.id)}<span class="copy"><strong>${h.name}</strong>
-      <span class="life">${hearts}<b>${icon('heart',15)}${p.hp}</b></span></span>`,'identity row',false,`${h.name} · уровень ${p.level} · здоровье ${p.hp} из ${h.hp}`)}
+      ${hearts(p.hp,h.hp)}</span>`,'identity row',false,`${h.name} · уровень ${p.level} · здоровье ${p.hp} из ${h.hp}`)}
     <div class="resources">
       <div title="Действия">${icon('bolt',18)}<b>${g.ap}</b></div>
       <div title="Слава">${icon('star',18)}<b>${p.glory}</b></div>
