@@ -145,7 +145,10 @@ const FX = (()=>{
       if (event==='die') old.rolls.push(value);
       if (event==='shuffle') old.shuffled=true;
       if (event==='trap') old.trap=value;
-      if (event==='item') old.items.push({id:value,player:player.id});
+      if (event==='item') {
+        old.items.push({id:value,player:player.id});
+        Sfx.speak(value,player.id);
+      }
     };
     HandFX.capture(old);
     BoardFX.capture(old);

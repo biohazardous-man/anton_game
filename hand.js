@@ -19,7 +19,7 @@ const HandFX = (() => {
     function list(ids,title) {
       const rows = ids.slice(-5).reverse().map(id=>{
         const c = adventures[id];
-        return `<div class="row quest"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong>${cardCaption(id)}</span></div>`;
+        return `<div class="row quest"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong>${cardCaption(id,g.hero)}</span></div>`;
       }).join('');
       return `<h3>${title}</h3>${rows || '<p>Пока пусто.</p>'}`;
     }
@@ -131,7 +131,7 @@ const HandFX = (() => {
     const hint = limit || (discarding()?'Сбросить и закончить ход':isRisk(id)?`Цель: ${heroes[target.id].name}`:'');
     const subtitle = `${kinds[c.kind]} ${badge(isRisk(id)?'skull':'star',g.price(id,target))}`;
     const body = `<p>${c.text}</p>${discarding()?'':changes(id,target)}${hint?`<small class="${limit?'muted':'gold'}">${hint}</small>`:''}`;
-    return {subtitle,body};
+    return {subtitle,body,target};
   }
   const questButton = 'button[data-act^="quest:"]';
   let active, look;
@@ -148,7 +148,7 @@ const HandFX = (() => {
     hide();
     const id = quest ? el.dataset.act.split(':')[1] : el.dataset.id;
     const c = quest ? quests[id] : adventures[id], monster = c.monster || c;
-    const {subtitle,body} = quest ? questPreview(id,c) : el.matches('.kit-item') ?
+    const {subtitle,body,target} = quest ? questPreview(id,c) : el.matches('.kit-item') ?
       {subtitle:c.slot || kinds[c.kind],body:`<p>${c.text}</p>`} : handPreview(id,c,+el.dataset.index);
     active = el;
     active.classList.add('inspected');
@@ -157,7 +157,7 @@ const HandFX = (() => {
     look.setAttribute('role','tooltip');
     look.innerHTML = `<div class="row"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong><small>${subtitle}</small></span></div>
       ${monster.stats?`<div class="hand-changes">${monster.stats.map((n,i)=>badge(statIcons[i],n)).join('')}${badge('heart',monster.hp)}</div>`:''}
-      ${body}${cardCaption(id)}`;
+      ${body}${cardCaption(id,target)}`;
     (modal.open?modal:document.body).append(look);
     const r = el.getBoundingClientRect(), h = look.offsetHeight, w = look.offsetWidth;
     const side = quest && r.left>=w+24;

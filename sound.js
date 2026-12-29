@@ -5,7 +5,50 @@ const Sfx = (() => {
   const soundtrack = document.getElementById('soundtrack');
   const voices = new Set();
   const random = (low,high) => low + Math.random() * (high-low);
-  let ctx, master, noise, volume = 0, music = 0;
+  const lines = {a50:['a50-m','a50-f'],a51:'a51',a52:'a52',a53:'a53',a54:'a54'};
+  let ctx, master, noise, speech, volume = 0, music = 0;
+
+  function fadeVoice() {
+    const line = speech;
+    speech = null;
+    // A response that arrives after the battle closes must not start playback.
+    if (!line?.source) return;
+    const now = ctx.currentTime, end = now + .16;
+    line.gain.setValueAtTime(line.gain.value,now);
+    line.gain.linearRampToValueAtTime(0,end);
+    line.source.stop(end);
+  }
+
+  async function narrate(line,file) {
+    try {
+      const response = await fetch(`voice/${file}.mp3`);
+      if (!response.ok) throw new Error(`Voice ${file}: HTTP ${response.status}`);
+      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+      if (speech!==line) return;
+      const source = line.source = ctx.createBufferSource(), gain = ctx.createGain();
+      line.gain = gain.gain;
+      source.buffer = buffer;
+      source.connect(gain).connect(master);
+      voices.add(source);
+      await new Promise(resolve=>{
+        source.onended = resolve;
+        source.start();
+      });
+    } catch (error) {
+      console.warn('Не удалось воспроизвести реплику.',error);
+    } finally {
+      if (line.source) voices.delete(line.source);
+      if (speech===line) speech = null;
+    }
+  }
+
+  function speak(id,hero) {
+    const file = lines[id];
+    if (!file || !ctx || !volume || document.hidden) return;
+    fadeVoice();
+    speech = {};
+    return narrate(speech,Array.isArray(file)?file[heroes[hero].female?1:0]:file);
+  }
 
   function effect(name) {
     const now = ctx.currentTime;
@@ -121,6 +164,7 @@ const Sfx = (() => {
       // Some browsers require another gesture after an interruption.
       ctx.resume().catch(() => {});
     } else {
+      fadeVoice();
       for (const voice of voices) voice.stop();
       voices.clear();
       ctx.suspend().catch(() => {});
@@ -144,6 +188,7 @@ const Sfx = (() => {
   document.addEventListener('visibilitychange',sync);
   for (const event of ['pointerdown','pointerup','keydown','keyup']) document.addEventListener(event,unlock,true);
   return {
+    speak,fadeVoice,
     set(level,musicLevel) {
       volume = Math.max(0,Math.min(1,level));
       music = Math.max(0,Math.min(1,musicLevel));

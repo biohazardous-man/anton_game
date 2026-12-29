@@ -135,6 +135,7 @@ const Tutorial = (() => {
       resetView();
     }
     const animate=choice!==undefined && at===tour.at+1;
+    if (!animate) Sfx.fadeVoice();
     const actor=g.hero, hp=actor.hp, glory=actor.glory, ap=g.ap, pos=actor.pos;
     let before, tray='';
     while (tour.at<at) {
@@ -153,7 +154,7 @@ const Tutorial = (() => {
           return n;
         };
       }
-      const ended=playAction(parts);
+      const ended=playAction(parts,animate);
       if (dice && parts[0]!=='strike' && i===at-1) tray=`<div class="lesson-dice">${rollStrip(parts[0],dice)}</div>`;
       delete g.onEvent;
       delete g.die;
@@ -335,6 +336,7 @@ const Tutorial = (() => {
     go(story.findIndex(step=>step.chapter===chapter));
   }
   function leave(action) {
+    Sfx.fadeVoice();
     const saved=tour;
     tour=null;
     coach.remove();

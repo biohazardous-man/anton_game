@@ -365,6 +365,9 @@ class Game {
   get canChallenge() { return Combat.canChallenge(this); }
   strike(stat) { Combat.strike(this,stat); }
   finishBattle(destination='discard',replace=-1) { Combat.finish(this,destination,replace); }
+  hasLoot() {
+    return this.hero.hand.some(id=>adventures[id].kind==='treasure' && !this.restriction(id));
+  }
   // Only skip mandatory steps. Each encounter can start another one.
   settle() {
     let ended;
@@ -385,7 +388,7 @@ class Game {
         if (b.stage!=='result' || b.risk) break;
         const keep=b.source==='evil' && b.hp && !b.dismissed && p.hp;
         if (keep && (!adventures[b.id].boss || b.hp===adventures[b.id].hp || p.lair.length>=3)) break;
-        if (this.solo && p.hand.some(id=>adventures[id].kind==='treasure' && !this.restriction(id))) break;
+        if (this.solo && this.hasLoot()) break;
         ended=b;
         this.finishBattle(keep?'lair':'discard');
       } else {

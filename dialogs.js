@@ -104,6 +104,10 @@ function fightResult(b,m) {
     if (m.boss) return body;
     return body+btn('resolve','В сброс','secondary');
   }
+  if (g.solo && !g.hasLoot()) {
+    const id=g.hero.gear.at(-1);
+    return `<h3>${adventures[id].name}</h3>${cardCaption(id)}${btn('resolve','Завершить бой','primary')}`;
+  }
   body+='<h3>Сокровища</h3>';
   g.hero.hand.forEach((id,i)=>{
     const c=adventures[id];
@@ -150,7 +154,7 @@ function fightDialog(inline=false) {
       body+=btn('skip','Без вызова','primary');break;
     case 'result': body+=fightResult(b,m);break;
   }
-  if (b.stage==='ready') body+=cardCaption(b.quest || b.id);
+  if (b.stage==='ready') body+=cardCaption(b.quest || b.id,p);
   return inline?body:dialog(b.quest?quests[b.quest].name:'Бой',body,true);
 }
 const views = {
@@ -227,8 +231,9 @@ function act(action) {
 }
 
 // The tutorial uses the same turn rules without saving its moves.
-function playAction(parts) {
-  const [cmd,a,b,c]=parts;
+function playAction(parts,interactive=true) {
+  const [cmd,a,b,c]=parts, fight=g.battle;
+  let equipped;
   switch(cmd) {
     case 'start': g=new Game(startingHeroes(),false,includeLegion); resetView(); break;
     case 'advance': g.advance(); resetView(); break;
@@ -245,7 +250,12 @@ function playAction(parts) {
     case 'mapAction': Dungeon.act(parts); break;
     case 'risk': Pack.act(parts); break;
     case 'mission': Missions.act(parts); break;
-    case 'play': g.play(+b,a==='lair',c,parts[4]===undefined?g.targetIndex:+parts[4]); break;
+    case 'play': {
+      const id=a==='hand' && g.hero.hand[b];
+      g.play(+b,a==='lair',c,parts[4]===undefined?g.targetIndex:+parts[4]);
+      if (interactive && id && g.hero.gear.includes(id)) equipped=id;
+      break;
+    }
     case 'sort': g.sortHand(+a,+b); break;
     case 'teleport': g.teleport(a); break;
     case 'protect': g.hero.noProtection=!g.hero.noProtection; break;
@@ -268,7 +278,18 @@ function playAction(parts) {
     case 'resolve': g.finishBattle(a,+b); break;
     case 'duelTarget': g.duel(+a,+b); break;
   }
-  return g.settle();
+  // Keep the last spoken reward skippable. The tutorial uses the table, not a reward dialog.
+  if (equipped && fight && !Tutorial.active) {
+    const voice=Sfx.speak(equipped,g.hero.id);
+    if (voice && !g.hasLoot()) {
+      voice.then(()=>{ if (g.battle===fight) act('resolve'); });
+      return;
+    }
+  }
+  const ended=g.settle();
+  if (fight && fight!==g.battle || cmd==='start' || g.phase==='pass' || g.phase==='over') Sfx.fadeVoice();
+  if (equipped && (!fight || Tutorial.active)) Sfx.speak(equipped,g.hero.id);
+  return ended;
 }
 modal.addEventListener('cancel',e=>{
   e.preventDefault();

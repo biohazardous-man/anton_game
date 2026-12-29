@@ -37,7 +37,14 @@ function btn(action,label,cls='',disabled=false,title='') {
 function image(src,alt='',cls='') { return `<img draggable="false" class="${cls}" src="${src}" alt="${alt}">`; }
 function portrait(id) { return image(heroArt(id),'',`portrait ${id}`); }
 function artwork(c) { return image(c.photo,'','photo'); }
-function cardCaption(id) { return captions[id] ? `<i class="card-caption">${captions[id]}</i>` : ''; }
+function cardCaption(id,target=g.target) {
+  let text = captions[id];
+  if (typeof text==='function') {
+    const player = target && adventures[id] && isRisk(id) ? target : g.hero;
+    text = text(heroes[player.id].female);
+  }
+  return text ? `<i class="card-caption">${text}</i>` : '';
+}
 function badge(id,n) { return `<span class="badge">${icon(id,15)}${n}</span>`; }
 function heading(id,text,end='') { return `<h2>${icon(id,21)}${text}${end}</h2>`; }
 function stats(p) {
@@ -81,12 +88,12 @@ function tools() {
     ${btn('new',icon('plus',19),'',false,'Новая игра')}
   </nav>`;
 }
-function tileContent(id,pos) {
+function tileContent(id,pos,boardExits) {
   const r = rooms[id];
   const people = pos ? g.players.filter(p => p.hp && p.pos===pos).sort((a,b)=>(a===g.hero)-(b===g.hero)) : [];
   const hazard = {'!':'Ловушка', '+':'Блок', '#':'Стена'};
-  const edges = Array.from(pos?Dungeon.exits(g,pos):r.exits,(symbol,i)=>{
-    if (!hazard[symbol]) return '';
+  const edges = Array.from(boardExits || (pos?Dungeon.exits(g,pos):r.exits),(symbol,i)=>{
+    if (!hazard[symbol] || boardExits && symbol==='#') return '';
     const open = pos && Dungeon.cleared(g,pos,i);
     return `<b class="edge d${i}${open?' opened':''}" title="${open?'Открыто':hazard[symbol]}">${open?icon('check',13):symbol==='#'?'×':symbol}</b>`;
   }).join('');
@@ -104,9 +111,15 @@ function mapView() {
     const direct = walk && !(id==='r84' && g.hero.glory>=3);
     const label = `${walk?'Перейти: ':''}${rooms[id].name}`;
     const sides = Dungeon.exits(g,pos);
-    const paths = neighbors(pos).map((cell,i) => i<2 && g.board[cell] && sides[i]!=='#' && Dungeon.exits(g,cell)[i+2]!=='#' ? `<i class="path d${i}"></i>`:'').join('');
+    const paths = neighbors(pos).map((cell,i)=>{
+      // Only the south or west room draws a shared connection.
+      if (g.board[cell] && i>=2) return '';
+      if (sides[i]==='#' || g.board[cell] && Dungeon.exits(g,cell)[i+2]==='#')
+        return `<b class="wall d${i}" data-tip="Стена" aria-label="Стена">×</b>`;
+      return g.board[cell]?`<i class="path d${i}"></i>`:'';
+    }).join('');
     return `<div class="cell" style="--x:${x};--y:${y}">${paths}
-      <button type="button" class="tile ${here?'current':walk?'walk':''}" data-pos="${pos}" ${id===entrance?'data-entrance':''} data-act="${direct?'move':'room'}:${pos}" aria-label="${label}">${tileContent(id,pos)}</button></div>`;
+      <button type="button" class="tile ${here?'current':walk?'walk':''}" data-pos="${pos}" ${id===entrance?'data-entrance':''} data-act="${direct?'move':'room'}:${pos}" aria-label="${label}">${tileContent(id,pos,sides)}</button></div>`;
   };
   return `<div id="board" aria-label="Карта подземелья" style="--dusk:${-performance.now()}ms">
     <span class="atmosphere" aria-hidden="true"></span>
@@ -131,13 +144,15 @@ function positionMap(follow=false) {
   const controls = Tutorial.active && map.querySelector('.controls');
   const inset = controls ? controls.offsetTop + controls.offsetHeight : 0;
   const w = map.clientWidth, h = map.clientHeight-inset;
-  let width = Math.min(232, (w-24)/(1.25+dx*1.14), (h-24)/(.76+dy*.87)) * camera.zoom;
+  // A wall extends one gap beyond the outer room on each side.
+  const spanX=1+dx*1.14+2*.14, spanY=.73+dy*.87+2*.14;
+  let width = Math.min(232, (w-16)/spanX, (h-16)/spanY) * camera.zoom;
   let cx = left+dx/2, cy = top+dy/2;
   if (follow===true) {
     const [x,y] = coords(g.hero.pos);
     const clamp = (offset,space) => Math.sign(offset)*Math.min(Math.abs(offset),Math.abs(space)/2);
-    camera.x = clamp((cx-x)*width*1.14,w-24-width*(1+dx*1.14));
-    camera.y = clamp((cy-y)*width*.87,h-24-width*(.73+dy*.87));
+    camera.x = clamp((cx-x)*width*1.14,w-16-width*spanX);
+    camera.y = clamp((cy-y)*width*.87,h-16-width*spanY);
   }
   let {x,y} = camera;
   if (g.battle && !$('.actions.in-battle')) {
