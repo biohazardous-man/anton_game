@@ -2,12 +2,12 @@
 
 const $ = selector => document.querySelector(selector);
 const modal = $('#modal');
-const saveKey = 'dungeon.table.v1';
+const saveKey = 'dungeon.tomb.v1';
 const camera = { zoom:1, x:0, y:0 };
-const kinds = {treasure:'Сокровище', boon:'Преимущество', instant:'Мгновенная', curse:'Проклятье', monster:'Монстр'};
+const kinds = {treasure:'Сокровище', boon:'Преимущество', instant:'Мгновенная', curse:'Проклятье', monster:'Монстр', trap:'Ловушка'};
 const statIcons = ['sword','magic','speed'];
 let g, panel = '', timer, drag, moved = false;
-let setup = ['knight'];
+let setup = [intro.hero], includeLegion = false;
 function toast(text) {
   const el = $('#notice');
   el.textContent = text;
@@ -24,45 +24,32 @@ function load() {
     const data = JSON.parse(localStorage.getItem(saveKey));
     if (data) return Object.assign(Object.create(Game.prototype), data);
   } catch { toast('Не удалось открыть сохранение.'); }
-  return new Game([Cards.intro.hero],true);
+  return new Game([intro.hero],true);
 }
 function btn(action,label,cls='',disabled=false,title='') {
   return `<button type="button" class="${cls}" data-act="${action}" ${disabled?'disabled':''} ${title?`aria-label="${title}" title="${title}"`:''}>${label}</button>`;
 }
 function image(src,alt='',cls='') { return `<img draggable="false" class="${cls}" src="${src}" alt="${alt}">`; }
-function portrait(id) { return image(heroes[id].photo || heroArt(id),'',`portrait ${id}`); }
-function artwork(c) { return image(c.photo || itemArt(c.art),'',c.photo ? 'photo' : ''); }
+function portrait(id) { return image(heroArt(id),'',`portrait ${id}`); }
+function artwork(c) { return c.photo && !g.pixelArt ? image(c.photo,'','photo') : image(itemArt(c.art)); }
 function badge(id,n) { return `<span class="badge">${icon(id,15)}${n}</span>`; }
 function heading(id,text,end='') { return `<h2>${icon(id,21)}${text}${end}</h2>`; }
 function stats(p) {
   return `<div class="stats">${statNames.map((name,i)=>`<div><b>${icon(statIcons[i],19)} ${g.stat(p,i)}</b>${name}</div>`).join('')}</div>`;
 }
 function effect(c) {
-  if (c.effect === 'heal') return `+${c.amount} здоровья`;
-  if (c.effect === 'ap') return `+${c.amount} ${c.amount===1?'действие':'действия'}`;
-  if (c.effect === 'drain') return `−${c.amount} славы`;
-  if (c.effect === 'trap') return `${statNames[c.stat]} ${c.dc}+`;
-  if (c.kind === 'monster') return `${statNames[c.attack]} ${c.stats[c.attack]} · ${c.hp} ОЗ`;
-  return `+${c.amount} ${['к бою','к магии','к скорости'][c.stat]}`;
-}
-function questText(q) {
-  if (q.type === 'pay') return `Пожертвуйте ${q.cost} славы.`;
-  if (q.type === 'hunt') return `Победите монстра «${adventures[q.mob].name}». Он атакует первым.`;
-  if (q.type === 'chance') return `Выбросьте на кубике ${q.dc} или больше.`;
-  return `Бросьте кубик и прибавьте значение характеристики «${statNames[q.stat]}». Нужно ${q.dc} или больше.`;
-}
-function questList() {
-  const p = g.hero;
-  return [...g.objectives,...p.done].map(id => {
-      const q = quests[id], done = p.done.includes(id), active = !done && q.where===g.board[p.pos];
-      return btn(`quest:${id}`,`<span class="mini ${q.art}">${artwork(q)}</span><span class="copy"><strong>${q.name}</strong><small>${icon(done?'check':id===g.common?'users':'pin',13)}${done?'Выполнено':rooms[q.where].name}</small></span>${icon('arrow',15)}`,`quest row ${done?'done':active?'here':''}`);
-    }).join('') + (g.solo ? `<p class="goal ${p.done.length===3?'here':''}">${icon('flag',16)}${p.done.length===3?'Вернитесь ко входу!':'После 3 заданий вернитесь ко входу.'}</p>` : '<p class="goal">'+icon('users',16)+'Общее задание доступно всем.</p>');
+  if (c.kind==='monster') return `${statNames[c.attack]} ${c.stats[c.attack]} · ${c.hp} ОЗ`;
+  if (c.kind==='trap') return `Скорость ${c.dc}+`;
+  if (c.stat!=null) return `+${c.amount} ${['к бою','к магии','к скорости'][c.stat]}`;
+  if (c.response) return 'Ответ';
+  if (c.attachment) return 'Довесок';
+  return c.slot || kinds[c.kind];
 }
 function dashboard() {
   const p = g.hero, h = heroes[p.id];
   const hearts = Array.from({length:h.hp},(_,i)=>`<span class="${i<p.hp?'':'lost'}">${icon('heart',21)}</span>`).join('');
   return `<aside class="left rail"><section class="profile">
-    ${btn('hero',`${portrait(p.id)}<span class="copy"><strong>${h.name}</strong><small>${h.role} <i>·</i> Ур. ${p.done.length+1}</small></span>${icon('arrow',17)}`,'identity row')}
+    ${btn('hero',`${portrait(p.id)}<span class="copy"><strong>${h.name}</strong><small>${h.role} <i>·</i> Ур. ${p.level}</small></span>${icon('arrow',17)}`,'identity row')}
     <div class="life" title="Здоровье">${hearts}<b>${p.hp}<em> / ${h.hp}</em></b></div>
     ${stats(p)}
     <div class="resources">
@@ -72,15 +59,19 @@ function dashboard() {
     </div>
     ${btn('gear',`${icon('bag')}Инвентарь <span>${p.gear.length}</span>${icon('arrow',15)}`,'inventory')}
     ${btn('tasks',`${icon('scroll')} ${p.done.length}/3`,'mobile')}
-    </section><section class="tasks">${heading('scroll','Задания',`<span class="count">${p.done.length} / 3</span>`)}${questList()}</section></aside>`;
+    </section><section class="tasks">${heading('scroll','Задания',`<span class="count">${p.done.length} / 3</span>`)}${Missions.questList()}</section></aside>`;
 }
 function tileContent(id,pos) {
   const r = rooms[id];
   const people = pos ? g.players.filter(p => p.hp && p.pos===pos).sort((a,b)=>(a===g.hero)-(b===g.hero)) : [];
-  const hazard = {'!':'Шипы', '+':'Завал'};
-  const edges = Array.from(r.exits,(symbol,i)=>hazard[symbol]?`<b class="edge d${i}" title="${hazard[symbol]}">${symbol}</b>`:'').join('');
-  return `${image(r.photo || scenery(r.art),'','landscape')}<span class="values">${badge('star',r.glory)}${badge('skull',r.risk)}</span>
-    ${people.length?`<span class="pawns n${people.length}">${people.map(p=>image(heroArt(p.id,true),heroes[p.id].name,p.down?'down':'')).join('')}</span>`:''}
+  const hazard = {'!':'Ловушка', '+':'Блок', '#':'Стена'};
+  const edges = Array.from(pos?Dungeon.exits(g,pos):r.exits,(symbol,i)=>hazard[symbol] && !(pos && Dungeon.cleared(g,pos,i)) ? `<b class="edge d${i}" title="${hazard[symbol]}">${symbol==='#'?'×':symbol}</b>`:'').join('');
+  const rotate = g.flipped[id] && Dungeon.tunnels.includes(id);
+  const upright = rotate && ['r80','r87','r92','r98'].includes(id);
+  const scene = g.pixelArt ? image(scenery(r.art),'','landscape') :
+    image(upright?`art/${id}-turn.webp`:r.photo,'',`landscape photo${rotate && !upright?' rotated':''}`);
+  return `${scene}<span class="values">${badge('star',r.glory)}${badge('skull',r.risk)}</span>
+    ${people.length?`<span class="pawns n${people.length}">${people.map(p=>image(heroArt(p.id),heroes[p.id].name,p.down?'down':'')).join('')}</span>`:''}
     ${edges}<strong>${r.name}</strong>`;
 }
 function mapView() {
@@ -90,7 +81,8 @@ function mapView() {
     const hint = g.exit(pos);
     const direct = walk && hint === '.' && !rooms[id].obstacle;
     const label = `${walk?'Перейти: ':''}${rooms[id].name}`;
-    const paths = neighbors(pos).map((cell,i) => i<2 && g.board[cell] && rooms[id].exits[i] !== '#' ? `<i class="path d${i}"></i>`:'').join('');
+    const sides = Dungeon.exits(g,pos);
+    const paths = neighbors(pos).map((cell,i) => i<2 && g.board[cell] && sides[i] !== '#' ? `<i class="path d${i}"></i>`:'').join('');
     return `<div class="cell" style="--x:${x};--y:${y}">${paths}${btn(`${direct?'move':'room'}:${pos}`,tileContent(id,pos),`tile ${here?'current':walk?'walk':''}`,false,label)}</div>`;
   };
   return `<div id="board" aria-label="Карта подземелья"><div id="field">
@@ -108,7 +100,7 @@ function positionMap() {
   if (!field) return;
   const map = $('#board');
   const cells = Object.keys(g.board);
-  if (g.phase === 'place') cells.push(...g.placements());
+  for (const slot of field.querySelectorAll('.slot')) cells.push(slot.dataset.act.slice(6));
   const points = cells.map(coords), xs = points.map(p=>p[0]), ys = points.map(p=>p[1]);
   const left = Math.min(...xs), top = Math.min(...ys), dx = Math.max(...xs)-left, dy = Math.max(...ys)-top;
   const width = Math.min(232, (map.clientWidth-24)/(1.25+dx*1.14), (map.clientHeight-24)/(.76+dy*.87)) * camera.zoom;
@@ -116,11 +108,11 @@ function positionMap() {
 }
 function hand() {
   const cards = g.hero.hand;
-  const hidden = g.battle && !g.solo;
+  const hidden = (g.battle || g.riskChoice || g.mapChoice) && !g.solo;
   return `<div class="hand"><div class="divider"><span>${icon('cards',17)}Карты в руке <b>${cards.length}</b></span></div>
-    <div class="fan ${cards.length>5?'wide':''}">${hidden ? '<p>Идёт бой</p>' : cards.map((id,i)=>{
+    <div class="fan ${cards.length>5?'wide':''}">${hidden ? '<p>Карты в руке скрыты</p>' : cards.map((id,i)=>{
       const c = adventures[id];
-      return btn(`hand:${i}`,`<span class="drawing ${c.art}">${artwork(c)}</span>${badge(isRisk(id)?'skull':'star',c.cost)}<strong>${c.name}</strong><small>${effect(c)}</small>`,`card ${c.art} ${isRisk(id)?'danger':''}`,false,`${c.name}: ${effect(c)}`);
+      return btn(`hand:${i}`,`<span class="drawing ${c.art}">${artwork(c)}</span>${badge(isRisk(id)?'skull':'star',g.price(id))}<strong>${c.name}</strong><small>${effect(c)}</small>`,`card ${c.art} ${isRisk(id)?'danger':''}`,false,`${c.name}: ${effect(c)}`);
     }).join('') || '<p>На руке нет карт.</p>'}</div></div>`;
 }
 function targetList() {
@@ -136,15 +128,16 @@ function actions() {
     ${p.lair.length ? btn('gear',`Логово · ${p.lair.length}`,'secondary'):''}${btn('advance',(g.tiles.length?'К локациям ':'К подвигам ')+icon('arrow'),'primary')}`;
   if (g.phase==='act') {
     const fights = g.board[p.pos] !== entrance && g.rivals.some(r=>r.pos===p.pos);
-    const tasks = g.objectives.filter(id => quests[id].where===g.board[p.pos]);
+    const tasks = g.objectives.filter(id => Missions.matches(g,id));
     return `${heading('bolt','Фаза подвигов')}
       <div class="location">${icon('pin',16)}${g.room.name}</div>
-      <p>${p.down?'Вы в яме. Потратьте действие, чтобы подняться.':g.solo && p.done.length===3?'Вернитесь во Врата замка.':g.ap?'Выберите соседнюю локацию для перехода или сыграйте карту с руки.':'Действия закончились. Можно сыграть карту или выполнить задание.'}</p>
+      <p>${p.down?'Вы упали. Чтобы двигаться, сначала поднимитесь.':g.solo && p.done.length===3?'Вернитесь в преддверие гробницы.':g.ap?'Выберите соседнюю локацию для перехода или сыграйте карту с руки.':'Действия закончились. Можно сыграть карту или выполнить задание.'}</p>
+      ${Dungeon.actions(g)}${Missions.actions(g)}
       ${p.down ? btn('stand','Подняться · 1 действие','secondary',!g.ap) : ''}
       ${tasks.map(id=>btn(`quest:${id}`,`${icon('scroll')} ${quests[id].name}`,'secondary accent')).join('')}
       ${fights ? btn('duel',`${icon('sword')} Вызвать на бой`,'secondary',p.down || !g.ap || g.attacked) : ''}
       ${g.tiles.length ? btn('explore',`${icon('map')} Исследовать <span>1 ${icon('bolt',15)}</span>`,'secondary',!g.ap || p.down) : ''}
-      ${btn('hero',`${icon('star')} ${heroes[p.id].skill} <span>${heroes[p.id].cost} ${icon('star',15)}</span>`,'secondary',g.skillUsed)}
+      ${p.skillLost || !['h103','h105'].includes(p.id) ? '' : btn('hero',`${icon('star')} ${heroes[p.id].skill} <span>${heroes[p.id].cost} ${icon('star',15)}</span>`,'secondary',p.skillUsed)}
       ${btn('advance','Закончить подвиги '+icon('arrow',16),'primary')}`;
   }
   if (g.solo) return `${heading('cards','Добор карт')}<p>Можно взять одну карту славы. Сбрасывать карты не нужно.</p>${btn('finish:draw','Взять карту и закончить ход','primary',!g.deck.length&&!g.discard.length)}${btn('finish','Не брать карту','secondary')}`;

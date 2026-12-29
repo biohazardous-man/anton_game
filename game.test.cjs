@@ -3,68 +3,81 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-// A fresh script context keeps dice and decks independent between games.
-function game(ids = ['knight']) {
-  const math = Object.create(Math);
-  math.random = () => .99;
-  const world = vm.createContext({Math: math, ids});
-  for (const file of ['cards.js','game.js']) vm.runInContext(fs.readFileSync(`${__dirname}/${file}`, 'utf8'),world);
-  const g = vm.runInContext('new Game(ids, ids.length === 1)', world);
-  g.rollDice = (...values) => { math.random = () => ((values.shift() ?? 6)-1)/6; };
-  return g;
+const scripts = ['heroes','dungeon','missions','adventures','cards','combat','game'].map(name=>
+  new vm.Script(fs.readFileSync(`${__dirname}/${name}.js`,'utf8'),{filename:name+'.js'}));
+function game(ids=['h105'], tutorial=false, legion=false) {
+  const math=Object.create(Math);
+  math.random=()=>.99;
+  const world=vm.createContext({Math:math,ids,tutorial,legion});
+  for (const script of scripts) script.runInContext(world);
+  const g=vm.runInContext('new Game(ids,tutorial,legion)',world);
+  const {Dungeon,Missions,Combat,Pack}=vm.runInContext('({Dungeon,Missions,Combat,Pack})',world);
+  const dice=(...values)=>{ math.random=()=>((values.shift() ?? 6)-1)/6; };
+  return {g,dice,Dungeon,Missions,Combat,Pack};
+}
+function fixedMap(g,board) {
+  g.board={'0,0':'r85',...board};
+  g.tiles=[];
+  g.flipped={};
+  g.phase='act';
 }
 
-test('solo: all three quests end their turns, but victory needs the entrance', () => {
-  const g = game();
-  g.place('1,-1');
+test('solo: repeat a chance quest, defeat two hunt monsters and return alive',()=>{
+  const {g,dice}=game();
+  const p=g.hero;
+  fixedMap(g,{'0,-1':'r84','1,0':'r93','0,1':'r95'});
+  p.quests=['q68','q65','q66'];
   g.move('0,-1');
-  g.rollDice(1,6);
-  g.attempt('crystal');
-  assert.equal(g.ap,2);
-  g.attempt('crystal');
+  dice(1,5);
+  g.attempt('q68');
   assert.equal(g.ap,1);
+  assert.equal(g.phase,'act');
+  g.attempt('q68');
+  assert.equal(g.ap,0);
   assert.equal(g.phase,'draw');
   g.finishTurn('draw');
-  g.place(g.placements()[0]);
-  g.move('1,-1');
-  g.attempt('depths');
-  assert.equal(g.hero.glory,1);
-  g.finishTurn();
-  g.place(g.placements()[0]);
-  g.move('1,0');
-  g.attempt('hunter');
-  g.rollDice(1,6);
-  g.strike();
-  g.finishBattle();
-  assert.equal(g.hero.done.length,3);
-  assert.equal(g.phase,'draw');
-  g.finishTurn();
-  g.place(g.placements()[0]);
+  for (const [pos,id] of [['1,0','q65'],['0,1','q66']]) {
+    g.move('0,0');
+    g.move(pos);
+    g.attempt(id);
+    dice(1,6);
+    g.strike();
+    g.finishBattle();
+    assert.equal(g.phase,'draw');
+    g.finishTurn();
+  }
+  assert.equal(p.level,4);
+  assert.equal(p.done.length,3);
+  assert.equal(g.winner,undefined);
   g.move('0,0');
-  assert.equal(g.winner,'knight');
+  assert.equal(g.winner,p.id);
 });
 
-test('risk applies curses before monsters; revisiting gives no more glory', () => {
-  const g = game();
-  g.place('1,-1');
-  g.danger.push('thief','wolf');
-  g.rollDice(2,1,1,6);
+test('solo: resolve curses before monsters and never collect twice for a revisit',()=>{
+  const {g,dice,Combat}=game();
+  fixedMap(g,{'0,-1':'r89'});
+  g.hero.hand=[];
+  g.danger.push('a28','a27');
+  dice(1,1,1,6);
   g.move('0,-1');
-  assert.equal(g.hero.glory,0);
-  assert.equal(g.battle.id,'wolf');
+  assert.equal(g.battle.id,'a27');
+  assert.equal(Combat.power(g,0),4);
   g.strike();
-  assert.equal(g.hero.hand.length,6);
+  assert.equal(g.hero.hand.length,1);
   g.finishBattle();
+  const glory=g.hero.glory;
   g.move('0,0');
-  assert.equal(g.hero.glory,1);
+  assert.equal(g.hero.glory,glory);
   assert.equal(g.hero.risk,0);
 });
 
-test('hotseat: no personal risk spending, private handoff, one discard, survivor wins', () => {
-  const g = game(['knight','mage']);
-  const first = g.hero, rival = g.target;
+test('hotseat: no personal risk spending, private handoff, one discard, survivor wins',()=>{
+  const {g,dice}=game(['h103','h105']);
+  const first=g.hero, rival=g.target;
+  assert.equal(g.phase,'pass');
   g.advance();
-  first.hand[0]='wolf';
+  first.hand=['a6','a7','a9','a14','a51'];
+  first.risk=2;
   g.play(0);
   assert.equal(rival.risk,1);
   assert.equal(first.hand.length,5);
@@ -79,25 +92,164 @@ test('hotseat: no personal risk spending, private handoff, one discard, survivor
   assert.equal(first.reserve,1);
   g.advance();
   first.hp=1;
-  rival.hand[0]='wolf';
+  rival.hand=['a6'];
+  const risk=first.risk;
   g.play(0);
-  assert.equal(first.risk,1);
+  assert.equal(first.risk,risk-2);
   assert.equal(rival.risk,1);
-  g.rollDice(6,1);
+  dice(6,1);
   g.strike();
   assert.equal(g.winner,rival.id);
 });
 
-test('the last tile and subsequent turns need no draw from an empty map deck', () => {
-  const g=game(['knight','mage','warden','ranger']);
+test('a full hotseat table stays connected after all 17 placements',()=>{
+  const {g,Dungeon}=game(['h103','h104','h105','h106']);
   while (g.tiles.length) {
-    g.advance(); g.advance();
+    g.advance();g.advance();
     const slots=g.placements();
     assert.ok(slots.length);
     g.place(slots[0]);
-    g.advance(); g.finishTurn('hand',0);
+    g.advance();g.finishTurn('hand',g.hero.hand.findIndex(id=>id!=='a22'));
   }
-  g.advance(); g.advance();
+  assert.equal(Object.keys(Dungeon.distances(g)).length,22);
+  g.advance();g.advance();
   assert.equal(g.phase,'act');
   assert.equal(g.round,5);
+});
+
+test('the last action opens a blocked exit for next turn; destination traps do not fire on entry',()=>{
+  const {g,dice}=game();
+  fixedMap(g,{'1,0':'r79'});
+  g.move('1,0');
+  assert.equal(g.hero.hp,6);
+  dice(1);
+  g.move('0,0');
+  assert.equal(g.hero.pos,'1,0');
+  assert.equal(g.ap,0);
+  g.advance();g.finishTurn();
+  assert.equal(g.exit('0,0'),'.');
+  g.move('0,0');
+  assert.equal(g.hero.pos,'0,0');
+  assert.equal(g.ap,1);
+});
+
+test('claim, drop and transfer a common escort without cloning the quest',()=>{
+  const {g,Missions}=game(['h103','h105']);
+  fixedMap(g,{'0,-1':'r99'});
+  const first=g.hero, second=g.target;
+  first.quests=[];second.quests=[];
+  g.missions=['q74'];g.common='q62';
+  first.pos='0,-1';
+  g.attempt('q62');
+  assert.equal(g.common,'q74');
+  assert.deepEqual([...first.tracking],['q62']);
+  Missions.drop(g,first,'q62');
+  g.attempt('q62');
+  Missions.steal(g,second,first,'q62');
+  assert.equal(first.quests.length,0);
+  g.nextPlayer();g.advance();g.advance();
+  assert.equal(g.ap,1);
+  g.attempt('q62');
+  assert.equal(second.done[0],'q62');
+  assert.equal(second.tracking.length,0);
+  assert.equal(second.glory,4);
+});
+
+test('prepared gear grants a bonus only while worn; attachment follows the host',()=>{
+  const {g}=game(['h101','h104']);
+  const p=g.hero;
+  g.phase='act';p.glory=10;p.hand=['a50','a41','a53'];
+  assert.equal(g.stat(p,0),1);
+  g.play(0);g.play(0,false,'a50');g.play(0);
+  assert.equal(g.stat(p,0),3);
+  assert.equal(g.stat(p,2),3);
+  assert.equal(g.ap,2);
+  g.discardGear(p,'a50');
+  assert.equal(g.stat(p,0),1);
+  assert.deepEqual([...p.gear],['a53']);
+});
+
+test('no transfers in solo; base play omits Legion; an opted-in attack tests every hero there',()=>{
+  const {g}=game(['h105'],true);
+  const ids=[...g.deck,...g.danger,...g.hero.hand];
+  assert.ok(['a5','a2','a29','a57','a61'].every(id=>!ids.includes(id)));
+  const {g:table,dice}=game(['h103','h102','h104'],false,true);
+  assert.equal(new Set([...table.deck,...table.players.flatMap(p=>p.hand)]).size,60);
+  table.advance();table.hero.hand=['a61'];table.target.risk=4;
+  dice(1,6,1);
+  table.play(0);
+  assert.deepEqual(Array.from(table.players,p=>p.hp),[5,6,5]);
+});
+
+test('a solo reflection copies modified stats and resumes room risk only after combat',()=>{
+  const {g,dice,Combat}=game();
+  fixedMap(g,{'0,-1':'r97'});
+  g.hero.gear=['a36','a54'];
+  g.move('0,-1');
+  assert.equal(Combat.monster(g.battle).attack,1);
+  assert.equal(g.encounters.length,0);
+  dice(1,6);
+  g.strike();g.finishBattle();
+  assert.equal(g.battle,null);
+  assert.match(g.log[0].text,/Риск 4/);
+});
+
+test('staff equip needs no target, then permits one free teleport through a wall per turn',()=>{
+  const {g}=game(['h103','h105']);
+  fixedMap(g,{'1,0':'r89'});
+  const p=g.hero;
+  p.glory=3;
+  p.hand=['a24'];
+  g.play(0);
+  assert.equal(p.charges.a24,3);
+  assert.equal(g.canMove('1,0'),false);
+  g.teleport('1,0');
+  g.teleport('0,0');
+  assert.equal(p.pos,'1,0');
+  assert.equal(p.charges.a24,2);
+  assert.equal(g.ap,2);
+});
+
+test('a lethal trap can eliminate its owner and pass play to the next surviving player',()=>{
+  const {g,dice}=game(['h103','h105','h106']);
+  const p=g.hero,next=g.players[(g.turn+1)%3];
+  p.hp=1;
+  p.hand=['a33'];
+  g.target.risk=3;
+  g.advance();
+  dice(1,1,1);
+  g.play(0);
+  assert.equal(p.hp,0);
+  assert.equal(g.phase,'pass');
+  assert.equal(g.hero,next);
+  assert.equal(g.hero.hp,5);
+});
+
+test('Raka returns as undead but cannot revive again without glory',()=>{
+  const {g}=game(['h101']);
+  const p=g.hero;
+  p.hp=1;p.glory=5;p.level=3;
+  g.wound(p,0);
+  assert.equal(p.hp,1);
+  assert.equal(p.undead,true);
+  assert.equal(p.glory,0);
+  assert.equal(p.hand.length,0);
+  assert.equal(p.level,1);
+  g.wound(p,0);
+  assert.equal(g.phase,'over');
+  assert.equal(g.winner,null);
+});
+
+test('a magic reroll is paid once, before applying wounds',()=>{
+  const {g,dice,Combat}=game(['h106']);
+  g.fight('risk',0,'a17');
+  dice(3,1,6);
+  g.strike();
+  assert.equal(g.hero.hp,6);
+  assert.equal(g.battle.stage,'roll');
+  Combat.reroll(g,'d','h106');
+  assert.equal(g.hero.hp,6);
+  assert.equal(g.hero.glory,1);
+  assert.equal(g.battle.hp,0);
+  assert.equal(g.battle.stage,'result');
 });
