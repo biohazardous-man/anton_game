@@ -9,38 +9,32 @@ function illustration(c) {
 function setupDialog() {
   const solo = setup.length===1;
   return dialog('Новая игра',`<div class="switcher">${btn('mode:1','Соло',solo?'chosen':'')}${[2,3,4].map(n=>btn('mode:'+n,`${n} игрока`,setup.length===n?'chosen':'')).join('')}</div>
-    <p>${solo?'Выполните 3 задания и вернитесь ко входу.':'Хотсит на одном устройстве. Выполните 3 задания или останьтесь последним героем.'}</p>
-    ${setup.map((key,i)=>`<label class="select-hero">${portrait(key)}<span>${solo?'Герой':`Игрок ${i+1}`}<select data-player="${i}">${Object.entries(heroes).map(([id,h])=>`<option value="${id}" ${id===key?'selected':''}>${h.name} · ${h.role}</option>`).join('')}</select></span></label><p class="muted">${heroes[key].skill}: ${heroes[key].description}</p>`).join('')}
+    ${btn('tutorial:new',`${icon('book',16)} Пошаговое обучение`,'learn-link')}
+    ${setup.map((key,i)=>`<label class="select-hero">${portrait(key)}<span>${solo?'Герой':`Игрок ${i+1}`}<select data-player="${i}">${Object.entries(heroes).map(([id,h])=>`<option value="${id}" ${id===key?'selected':''}>${h.name} · ${h.role}</option>`).join('')}</select></span></label><details class="skill-info"><summary>${heroes[key].skill}</summary><p>${heroes[key].description}</p></details>`).join('')}
     <label class="option"><input type="checkbox" id="legion" ${includeLegion?'checked':''}>Добавить «Легион» в колоду</label>
-    <p class="muted">${solo?'Карты переноса и сдвига не участвуют.':'Первый игрок определяется случайно.'} Новая партия заменит текущее сохранение.</p>${btn('start','Начать игру','primary')}`);
+    <p class="muted">Новая партия заменит текущее сохранение.</p>${btn('start','Начать игру','primary')}`);
 }
 function rulesDialog() {
-  return dialog('Гробница Повелителя Мёртвых',`<div class="guide">
-    <label class="option"><input type="checkbox" id="pixelArt" ${g.pixelArt?'checked':''}>Пиксельные иллюстрации вместо рисунков с карт</label>
-    <h3>Цель</h3><p>Выполните три задания. В соло затем вернитесь в преддверие гробницы. В хотсите можно также победить, если все соперники погибли.</p>
-    <h3>Ход</h3><ol>
-    <li>В начале хода герой получает по действию за единицу скорости. Изменения скорости влияют на действия со следующего хода.</li>
-    <li>В хотсите выберите соперника. Оплатите монстров и проклятья его риском. Разыгрывайте столкновения по одному.</li>
-    <li>Положите бесплатную локацию на одну из клеток с плюсом. Игра сама подбирает поворот на 180°. Карту можно перетаскивать и масштабировать.</li>
-    <li>Переход или исследование стоят 1 действие. Нажмите на соседнюю локацию, чтобы перейти. Игра сама проверит выход и препятствия. Если мост можно оплатить, выберите плату или бросок.</li>
-    <li>В соло можно взять карту славы. В хотсите сбросьте одну карту и доберите до пяти. Одно неиспользованное действие сохранится для вызова в чужой ход.</li></ol>
-    <h3>Управление</h3>
-    <p>Нажмите на рисунок карты, чтобы прочитать её. Кнопка под названием сразу разыгрывает или сбрасывает карту. Нажмите на портрет героя, чтобы увидеть его характеристики и умение.</p>
-    <p>Потяните локацию на знак «+», фишку в соседнюю комнату, а предмет на свой портрет или инвентарь. В хотсите перетащите монстра на соперника. После боя перетащите уцелевшего монстра на выбранное действие. В конце хода перетащите карту в сброс.</p>
-    <p>Чтобы сменить порядок карт, перетащите одну карту на другую. На телефоне удерживайте карту для осмотра, затем потяните. Смахните вбок для прокрутки руки.</p>
-    <p>В бою можно бросить кубик движением указателя. Сила броска не влияет на результат. Все действия также доступны по нажатию. Скорость анимаций и звук можно изменить в настройках.</p>
-    <h3>Локации</h3><p>Первое посещение за ход приносит славу. Если вы не двигались, получите очки в конце хода. В хотсите так же копится риск. В соло при каждом переходе за каждое очко риска игра бросает кубик. Каждый результат не выше риска вызывает событие. Первыми действуют проклятья.</p>
-    <p>× — стена, ! — ловушка, + — блокированный выход. Проверка выхода действует только при уходе. Преграды действуют при входе. Нажмите на локацию для подробностей.</p>
-    <h3>Задания</h3><p>Нажмите на задание, чтобы увидеть условие. Первая попытка бесплатна, повторные стоят по действию, если карта не указывает другую цену. Успех даёт уровень и завершает подвиги. Начатое общее сопровождение станет личным. Жетон можно оставить в локации.</p>
-    <h3>Бой</h3><p>В ответ на атаку можно применить защиту. Обе стороны бросают кубик и прибавляют одну и ту же характеристику. Проигравший получает рану. При равенстве никто не ранен. За действие защитник может вызвать противника на повторный бой. Скорость доступна героям только для защиты.</p>
-    <p>Рана обычному монстру приносит 1 славу. В соло победа также даёт карту. Раны от ваших монстров можно превратить в риск соперников. Монстры из заданий не приносят славу за раны.</p>
-    <h3>Инвентарь</h3><p>В соло готовьте постоянные преимущества у входа, а сокровища — на этапе награды в бою. Защита от ран по умолчанию срабатывает автоматически. В инвентаре её можно отключить и настроить переброс неудачной проверки.</p>
-    <p class="muted">Все действия сохраняются в этом браузере. Вариант правил: выбор героев, последовательные столкновения и автоматическая защита. ${g.legion?'«Легион» в игре.':'«Легион» исключён из партии.'}</p></div>`);
+  return dialog('Правила',`${btn('tutorial:rules',`${icon('book')} Пошаговое обучение`,'primary')}
+    <div class="guide">
+    <details><summary>Победа</summary><p>Выполните три задания. В соло затем вернитесь ко входу. В хотсите побеждает и последний выживший герой.</p></details>
+    <details><summary>Ход и действия</summary><p>Скорость в начале хода определяет число действий. Порядок хода: злодеяния в хотсите, бесплатная локация, подвиги, добор. Переход и исследование стоят по действию.</p>
+    <p>Первое посещение локации за ход приносит славу. В хотсите оно добавляет и риск. Если герой не двигался, он получит очки в конце хода.</p></details>
+    <details><summary>Локации</summary><p>× — стена, ! — ловушка, + — блок. Проверка выхода действует при уходе, препятствие в комнате — при входе. После провала проверки блока переход стоит ещё одно действие.</p></details>
+    <details><summary>Задания</summary><p>Первая попытка бесплатна, повторные стоят по действию, если карта не указывает другую цену. Успех даёт уровень и завершает подвиги. Начатое общее сопровождение становится личным. Жетон можно оставить в локации.</p></details>
+    <details><summary>Бой</summary><p>Обе стороны бросают кубик и прибавляют одну и ту же характеристику. Проигравший получает рану. При равенстве ран нет. За действие защитник может вызвать противника на повторный бой. Герои используют скорость только для защиты.</p>
+    <p>Рана обычному монстру приносит 1 славу. Монстры из заданий не приносят славу за раны. Защита от ран по умолчанию срабатывает автоматически.</p></details>
+    <details><summary>Соло</summary><p>За каждое очко риска локации игра бросает кубик при входе. Результат не выше риска вызывает событие. Первыми действуют проклятья. Карты переноса и сдвига не участвуют.</p>
+    <p>Готовьте постоянные преимущества у входа, а сокровища — на этапе награды в бою. Победа над монстром даёт карту. В конце хода можно взять одну карту славы.</p></details>
+    <details><summary>Хотсит</summary><p>Первый игрок определяется случайно. Платите за монстров и проклятья риском соперника. Раны от ваших монстров можно превратить в риск соперников.</p>
+    <p>Сбросьте одну карту и доберите до пяти. Одно неиспользованное действие сохранится для вызова в чужой ход.</p></details>
+    <details><summary>Эта партия</summary><p>Игра сохраняется в этом браузере. Герои выбираются вручную, столкновения происходят по очереди. ${g.legion?'«Легион» в игре.':'«Легион» исключён из партии.'}</p></details>
+    </div>`);
 }
 function heroDialog() {
   const p = g.hero, h = heroes[p.id], lock=g.skillLimit();
   return dialog(`${h.name} · ${h.role}`,`${portrait(p.id)}${stats(p)}<h3>${h.skill}</h3><p>${h.description}</p>
-    <p>Здоровье: ${p.hp} / ${h.hp}. Уровень: ${p.level}.${p.undead?' Нежить.':''}</p>${lock?`<p class="muted">${lock}</p>`:btn('skill','Применить умение','primary')}`);
+    <p>Здоровье: ${p.hp} / ${h.hp}. Уровень: ${p.level}.${p.undead?' Нежить.':''}</p>${!lock?btn('skill','Применить умение','primary'):p.skillLost || p.skillUsed || ['h103','h105'].includes(p.id)?`<p class="muted">${lock}</p>`:''}`);
 }
 function destinations(id,action) {
   return g.choices(id).map(key=>{
@@ -77,15 +71,15 @@ function cardDialog(zone,index) {
 }
 function itemRow(zone,idx) {
   const item = g.hero[zone][idx], c = adventures[zone==='lair'?item.id:item];
-  return btn(`${zone}card:${idx}`,`<span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong><small>${effect(c)}</small></span>${icon('arrow',15)}`,'row quest');
+  return btn(`${zone}card:${idx}`,`<span class="mini ${c.art}">${artwork(c)}</span><strong>${c.name}</strong>${zone==='lair'?badge('heart',item.hp):c.charges?`${g.hero.charges[item]}/${c.charges}`:''}${icon('arrow',15)}`,'row quest');
 }
 function gearDialog() {
   const p = g.hero, h = heroes[p.id], n = p.gear.filter(id=>adventures[id].kind==='boon').length;
   return dialog('Инвентарь',`<p>Преимущества: ${n}/${h.boons} · Сокровища: ${g.treasures(p).length}/${g.capacity(p)}</p>
-    ${p.gear.map((_,i)=>itemRow('gear',i)).join('') || '<p class="muted">Пока пусто. Сыграйте постоянную карту с руки.</p>'}
+    ${p.gear.map((_,i)=>itemRow('gear',i)).join('')}
     ${p.curses.map(id=>`<h3>${adventures[id].name}</h3><p>${adventures[id].text}</p>`).join('')}
     ${btn('protect',`Автозащита: ${p.noProtection?'выкл.':'вкл.'}`,'secondary')}
-    ${g.solo?'':`<h3>Логово · ${p.lair.length}/3</h3>${p.lair.map((_,i)=>itemRow('lair',i)).join('') || '<p>В логове нет монстров.</p>'}`}`);
+    ${g.solo?'':`<h3>Логово · ${p.lair.length}/3</h3>${p.lair.map((_,i)=>itemRow('lair',i)).join('')}`}`);
 }
 function attackButtons(action) {
   return `<div class="attack">${[0,1].map(i=>btn(`${action}:${i}`,icon(statIcons[i])+statNames[i],'secondary')).join('')}</div>`;
@@ -101,7 +95,7 @@ function fightResult(b,m) {
     return body+btn('award:skip','Не добавлять риск','primary');
   }
   if (b.source==='evil') {
-    body+='<h3>Куда отправить монстра?</h3><p class="muted">Перетащите монстра на один из вариантов или нажмите кнопку.</p>';
+    body+='<h3>Куда отправить монстра?</h3>';
     if (g.hero.lair.length<3) body+=btn('resolve:lair','В логово','primary');
     else body+=g.hero.lair.map((a,i)=>btn('resolve:lair:'+i,`Вместо «${adventures[a.id].name}»`,'secondary')).join('');
     if (b.hp===m.hp) body+=btn('resolve:hand','На руку после злодеяний','secondary');
@@ -130,7 +124,6 @@ function fightDialog(inline=false) {
         else if (b.private) body+='<p>Нет доступных карт ответа.</p>';
         if (b.private) { body+=btn('defend',`Передать обратно · ${g.name}`,'primary'); break; }
       } else body+=btn('defend',`Передать для ответа · ${name}`,'secondary');
-      if (!inline) body+=DiceFX.hint;
       for (const i of Combat.forms(g)) body+=DiceFX.choice(`strike:${i}`,`${inline?'Бросить · ':''}${statNames[i]}: ${Combat.power(g,i)} против ${g.stat(p,i)}`,'primary');
       break;
     }
@@ -149,7 +142,7 @@ function fightDialog(inline=false) {
       for (const id of p.gear) if (adventures[id].kind===b.lose) body+=btn('lose:'+id,adventures[id].name,'secondary');
       break;
     case 'reply':
-      body+=`<h3 class="counterattack">Контратака · ${name}</h3>`+DiceFX.hint;
+      body+=`<h3 class="counterattack">Контратака · ${name}</h3>`;
       if (Combat.ordinary(g)) for (const i of [0,1]) body+=DiceFX.choice(`strike:${i}`,`${icon(statIcons[i])} ${statNames[i]} · 1 действие`,'secondary');
       if (Combat.revenge(g)) body+=DiceFX.choice('strike:revenge','Возмездие · 2 славы','secondary');
       body+=btn('skip','Без вызова','primary');break;
@@ -158,30 +151,38 @@ function fightDialog(inline=false) {
   return inline?body:dialog(b.quest?quests[b.quest].name:'Бой',body,true);
 }
 const views = {
-  new:setupDialog, rules:rulesDialog,
+  new:setupDialog, rules:rulesDialog, tutorial:()=>Tutorial.step(...panel.split(':').slice(1)),
   party:partyDialog, settings:FX.settings, pile:HandFX.pile,
   room:arg=>Dungeon.roomDialog(arg), preview:()=>Dungeon.roomDialog(), tasks:()=>dialog('Задания героя',Missions.questList()),
   quest:arg=>Missions.questDialog(arg), hero:heroDialog, gear:gearDialog, hand:arg=>cardDialog('hand',+arg),
   gearcard:arg=>cardDialog('gear',+arg), laircard:arg=>cardDialog('lair',+arg), duel:duelDialog,
   mapAction:()=>Dungeon.dialog(...panel.split(':').slice(1))
 };
-function showDialog() {
+function showDialog(before) {
   HandFX.hide();
   TableDrag.hideTip();
   const [view,arg] = (g.mapChoice || panel).split(':');
+  if (view!=='tutorial') Tutorial.stop();
   const excess = g.players.find(p=>p.hp && g.treasures(p).length>g.capacity(p));
   let body;
-  if (g.phase!=='over') {
+  if (view!=='tutorial' && g.phase!=='over') {
     if (g.mapChoice) body=Dungeon.dialog(...g.mapChoice.split(':').slice(1));
     else if (g.riskChoice) body=Pack.dialog();
     else if (excess) body=dialog(heroes[excess.id].name,'<p>После потери рюкзака нужно сбросить лишние сокровища.</p>'+g.treasures(excess).map(id=>btn(`excess:${excess.id}:${id}`,adventures[id].name,'secondary')).join(''),true);
     else if (g.battle && !$('.actions.in-battle')) body=fightDialog();
   }
-  if (!body && !view) { BoardFX.quest(null); modal.close(); modal.innerHTML=''; return; }
+  if (!body && !view) return FX.dismissPopup(before && g.phase==='pass');
+  const previous=modal.open && $('#dialog-title')?.textContent;
   modal.innerHTML = body || views[view](arg);
   BoardFX.quest(!body && view==='quest'?arg:null);
   if (modal.querySelector('[data-act^="resolve:lair"]')) modal.querySelector('.versus > div:first-child').classList.add('movable-monster');
-  if (!modal.open) modal.showModal();
+  FX.openPopup(previous);
+  if (view==='tutorial') {
+    const title=$('#dialog-title');
+    title.tabIndex=-1;
+    title.focus({preventScroll:true});
+    if (Tutorial.active) Tutorial.position();
+  }
   modal.scrollTop = 0;
 }
 function resetView() { Object.assign(camera,{zoom:1,x:0,y:0}); }
@@ -190,10 +191,14 @@ function zoom(step) {
   camera.zoom = Math.max(.55,Math.min(3,prev*1.22**step));
   camera.x *= camera.zoom/prev;
   camera.y *= camera.zoom/prev;
-  positionMap();
+  BoardFX.reframe();
 }
 function act(action) {
   const parts=action.split(':'), [cmd,a,b,c] = parts;
+  if (cmd==='close' && panel.startsWith('tutorial:')) {
+    panel=panel.split(':')[1];
+    return showDialog();
+  }
   if (cmd!=='target') panel = '';
   if (cmd!=='new' && cmd!=='mapAction' && Object.hasOwn(views,cmd)) {
     panel=action;
@@ -201,7 +206,7 @@ function act(action) {
   }
   switch(cmd) {
     case 'close': return showDialog();
-    case 'fit': resetView(); return positionMap();
+    case 'fit': resetView(); return BoardFX.reframe();
     case 'zoom': return zoom(+a);
     case 'new': setup=g.players.map(p=>p.id); includeLegion=g.legion; panel='new'; return showDialog();
     case 'mode':
@@ -281,7 +286,7 @@ document.addEventListener('click',e=>{
   const button = e.target.closest('button[data-act]');
   if (button && !button.disabled) act(button.dataset.act);
 });
-window.addEventListener('resize',positionMap);
+window.addEventListener('resize',Tutorial.resize);
 document.addEventListener('wheel',e=>{
   if (!e.target.closest('#board')) return;
   e.preventDefault();

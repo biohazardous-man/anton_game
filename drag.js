@@ -21,7 +21,7 @@ const TableDrag=(()=>{
   }
   function tooltip(e) {
     if (e.pointerType==='touch') return;
-    const el=e.target.closest('.pawns img,.party-bar [data-player],.tile[data-pos],.quest,button[data-tip],.edge,.inventory,.identity,.preview,.resources>div');
+    const el=e.target.closest('.pawns img,.party-bar [data-player],.tile[data-pos],.quest,[data-tip],.edge,.inventory,.identity,.preview,.resources>div');
     if (!el || el.closest('.card')) return hideTip();
     if (el===hover) {
       if (tip.isConnected) hint(tip.textContent,e.clientX,e.clientY);
@@ -34,12 +34,14 @@ const TableDrag=(()=>{
       const p=g.players[el.dataset.player];
       const id=el.dataset.act?.split(':')[1];
       let label=el.title || el.getAttribute('aria-label');
-      if (p) label=`${heroes[p.id].name} · ${p.hp} здоровья · ${p.risk} риска${p===g.hero?'\nПотяните фишку в соседнюю комнату.':''}`;
+      if (p) label=`${heroes[p.id].name} · ${p.hp} здоровья${g.solo?'':` · ${p.risk} риска`}`;
       else if (el.dataset.pos) label=BoardFX.route(el.dataset.pos);
-      else if (el.matches('.preview')) label='Потяните локацию на свободное место с плюсом.';
-      else if (el.matches('.inventory')) label='Перетащите сюда предмет или преимущество.';
+      else if (el.matches('.preview')) label=rooms[g.nextTile].text;
       else if (el.matches('.identity')) label=heroes[g.hero.id].description;
-      else if (el.matches('.quest') && quests[id]) label=quests[id].text || 'Победите монстра: '+quests[id].monster.name;
+      else if (el.matches('.quest') && quests[id]) {
+        const q=quests[id];
+        label=[el.dataset.tip,q.text || (q.monster?`Победите монстра: ${q.monster.name}`:'')].filter(Boolean).join('\n');
+      }
       if (label) hint(label,e.clientX,e.clientY);
     },260);
   }

@@ -11,19 +11,20 @@ const HandFX = (() => {
     const top = discard && (normal.at(-1) || risk.at(-1));
     const art = top ? `<span class="pile-top ${adventures[top].art}">${artwork(adventures[top])}</span>` : back();
     const counts = g.solo ? `${badge('star',normal.length)} ${badge('skull',risk.length)}` : normal.length;
-    const html = `${art}<span>${discard?'Сброс':'Колода'}<b>${counts}</b></span>`;
+    const html = `${art}<span>${discard && discarding()?'Сброс':''}<b>${counts}</b></span>`;
     const cls = `hand-pile${normal.length || risk.length?'':' empty'}`;
-    return discard ? btn('pile',html,`${cls} pile-discard${discarding()?' accepts':''}`) : `<div class="${cls} pile-deck">${html}</div>`;
+    const label = `${discard?'Сброс':'Колода'}: ${g.solo?`слава ${normal.length}, риск ${risk.length}`:normal.length}`;
+    return discard ? btn('pile',html,`${cls} pile-discard${discarding()?' accepts':''}`,false,label) : `<div class="${cls} pile-deck" role="img" aria-label="${label}" data-tip="${label}">${html}</div>`;
   }
   function pile() {
     function list(ids,title) {
       const rows = ids.slice(-5).reverse().map(id=>{
         const c = adventures[id];
-        return `<div class="row quest"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong><small>${effect(c)}</small></span></div>`;
+        return `<div class="row quest"><span class="mini ${c.art}">${artwork(c)}</span><strong>${c.name}</strong></div>`;
       }).join('');
       return `<h3>${title} · ${ids.length}</h3>${rows || '<p>Пока пусто.</p>'}`;
     }
-    return dialog('Сброс',`<p class="muted">Последние пять карт каждой стопки, начиная с верхней.</p>${list(g.discard,g.solo?'Слава':'Приключения')}${g.solo?list(g.spent,'Риск'):''}`);
+    return dialog('Сброс · последние карты',list(g.discard,g.solo?'Слава':'Приключения')+(g.solo?list(g.spent,'Риск'):''));
   }
   function option(id,i) {
     if (discarding()) return {limit:g.discardLimit('hand',i)};
@@ -45,13 +46,13 @@ const HandFX = (() => {
     return `<div class="card ${c.art} ${risk?'danger':''} ${limit?'unavailable':'playable'}" data-id="${id}" data-index="${i}" style="--fan-angle:${x*3}deg;--fan-drop:${x*x*4-2}px">
       <span class="drawing ${c.art}">${artwork(c)}</span>${badge(risk?'skull':'star',price)}<strong>${c.name}</strong>
       ${btn(`hand:${i}`,'','card-info',false,`${c.name}: ${effect(c)}. ${tag}`)}
-      ${limit?`<small>${effect(c)}</small>`:btn(action,label,'quick',false,drop?`Сбросить «${c.name}» и закончить ход`:`${label} · ${c.name} · ${price} ${risk?'риска':'славы'}`)}
+      ${limit?'':btn(action,label,'quick',false,drop?`Сбросить «${c.name}» и закончить ход`:`${label} · ${c.name} · ${price} ${risk?'риска':'славы'}`)}
     </div>`;
   }
   function view() {
     hide();
     const ids = g.hero.hand;
-    return `<div class="hand"><div class="hand-head">${marker(false)}<div class="divider"><span>${icon('cards',17)}<i>Карты в руке</i><b>${ids.length}</b></span></div>${marker(true)}</div>
+    return `<div class="hand"><div class="hand-head">${marker(false)}<div class="divider"><span role="img" aria-label="Карт в руке: ${ids.length}">${icon('cards',17)}<b>${ids.length}</b></span></div>${marker(true)}</div>
       <div class="fan">${hidden()?'<p>Карты в руке скрыты</p>':ids.map(card).join('') || '<p>На руке нет карт.</p>'}</div></div>`;
   }
 
@@ -91,10 +92,10 @@ const HandFX = (() => {
     active.classList.add('inspected');
     look = document.createElement('div');
     look.className = enlarge?'hand-look enlarged':'hand-look';
-    const hint = limit || (discarding()?'Сбросить и закончить ход':isRisk(id)?`Цель: ${heroes[target.id].name}`:'Можно сыграть');
+    const hint = limit || (discarding()?'Сбросить и закончить ход':isRisk(id)?`Цель: ${heroes[target.id].name}`:'');
     look.innerHTML = `<div class="row"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong><small>${kinds[c.kind]} ${badge(isRisk(id)?'skull':'star',g.price(id,target))}</small></span></div>
       ${c.stats?`<div class="hand-changes">${c.stats.map((n,i)=>badge(statIcons[i],n)).join('')}${badge('heart',c.hp)}</div>`:''}
-      <p>${c.text}</p>${discarding()?'':changes(id,target)}<small class="${limit?'muted':'gold'}">${hint}</small>`;
+      <p>${c.text}</p>${discarding()?'':changes(id,target)}${hint?`<small class="${limit?'muted':'gold'}">${hint}</small>`:''}`;
     document.body.append(look);
     const r = el.getBoundingClientRect(), h = look.offsetHeight;
     look.style.left = `${Math.max(8,Math.min(innerWidth-look.offsetWidth-8,r.left+(r.width-look.offsetWidth)/2))}px`;
@@ -204,7 +205,7 @@ const HandFX = (() => {
     }
     const mid = [innerWidth/2,innerHeight*.44];
     if (played) {
-      const c = adventures[played], to = discarded ? discard : center($('.versus') || $('.inventory'));
+      const c = adventures[played], to = discarded ? discard : center(g.battle?$('.versus'):$('.inventory'));
       const face = hidden() ? back() : `<span class="played-face ${c.art}"><span class="drawing">${artwork(c)}</span><strong>${c.name}</strong></span>`;
       flight(face,[{transform:atPoint(before.playFrom || deck,.8,-7)},
         {transform:atPoint(mid,1.24),offset:.38},{transform:atPoint(mid,1.24),offset:.64},

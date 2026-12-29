@@ -98,7 +98,7 @@ class Game {
     p.lair.forEach(m=>m.used=false);
     this.visited = [p.pos];
     this.attempts = 0;
-    this.attacked = this.extra = false;
+    this.attacked = false;
     this.buffs = {};
     this.cleared = [];
     this.returned = [];
@@ -119,7 +119,6 @@ class Game {
     if (this.phase!=='act' || !this.ap || !this.tiles.length || this.hero.down || this.battle) return;
     this.ap--;
     this.phase = 'place';
-    this.extra = true;
   }
   collect() {
     const r = this.room;

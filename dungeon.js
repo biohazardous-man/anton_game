@@ -357,7 +357,7 @@ const Dungeon = {
     let text = r.text || '', controls = '';
     if (id===this.entrance && !g.solo) text += ' За 2 славы можно заменить личное задание.';
     if (id==='r86' && g.throne!=null && g.players[g.throne].hp) text += ` Трон занимает ${heroes[g.players[g.throne].id].name}.`;
-    if (pos===g.hero.pos) controls = '<p>Вы здесь.</p>'+this.actions(g);
+    if (pos===g.hero.pos) controls = this.actions(g);
     else if (pos && g.canMove(pos)) {
       const exit = this.exit(g,pos);
       if (exit==='!' || exit==='+') {
@@ -367,8 +367,7 @@ const Dungeon = {
       controls += btn(`move:${pos}`,id==='r84'?'Проверить скорость · 1 действие':'Перейти · 1 действие','primary');
       if (id==='r84') controls += btn(`mapAction:pay:${pos}`,'Заплатить · 3 славы и 1 действие','secondary',g.hero.glory<3);
     }
-    return dialog(r.name,`<div class="tile detail">${tileContent(id,pos)}</div>
-      <p>${badge('star',r.glory)} славы · ${badge('skull',r.risk)} риска</p>${text?`<p>${text}</p>`:''}
-      <p>${exits.join(' ') || 'Все выходы открыты.'}</p>${controls}`);
+    return dialog(r.name,`<div class="tile detail" aria-label="Слава: ${r.glory}. Риск: ${r.risk}.">${tileContent(id,pos)}</div>
+      ${text?`<p>${text}</p>`:''}${exits.length?`<p>${exits.join(' ')}</p>`:''}${controls}`);
   }
 };

@@ -61,7 +61,6 @@ html:is(.dragging,.no-motion) .fan > .card { transform:none; }
   .fan > .card { flex-shrink:0; width:96px; padding-bottom:6px; transform:none; }
 }
 @media (max-width:400px) {
-  .hand-head .divider i { display:none; }
   .hand-head .divider { gap:4px; }
 }
 @media (max-height:420px) {

@@ -136,6 +136,18 @@ const BoardFX = (() => {
     const board = $('#board').getBoundingClientRect(), field = $('#field').getBoundingClientRect();
     return {x:field.left-board.left,y:field.top-board.top,width:$('#field .cell').getBoundingClientRect().width};
   }
+  function animateFrame(old,next,ms) {
+    const field=$('#field');
+    field.cameraMotion=FX.animate(field,[
+      {transform:`translate(${old.x-next.x}px,${old.y-next.y}px) scale(${old.width/next.width})`},
+      {transform:'none'}
+    ],ms);
+  }
+  function reframe() {
+    const old=FX.speed && frame();
+    positionMap();
+    if (old) animateFrame(old,frame(),210);
+  }
   function pawnBox(img) {
     const box = img.getBoundingClientRect(), field = $('#field').getBoundingClientRect();
     return {x:box.left+box.width/2-field.left,y:box.top+box.height/2-field.top,size:box.width};
@@ -221,10 +233,10 @@ const BoardFX = (() => {
         const i = img.dataset.player;
         if (before.players[i].pos!==g.players[i].pos) glide(img,before.pawns[i],scale);
       }
-      field.cameraMotion = FX.animate(field,[{transform:`translate(${old.x-next.x}px,${old.y-next.y}px) scale(${scale})`},{transform:'none'}],440);
+      animateFrame(old,next,440);
     }
     if (placed) tile(placed).parentElement.classList.add('landed');
     hazards(before);
   }
-  return {after,capture,route,highlight,quest,torches};
+  return {after,capture,route,highlight,quest,torches,reframe};
 })();

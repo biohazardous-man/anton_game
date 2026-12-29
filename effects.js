@@ -15,12 +15,12 @@ const FX = (()=>{
     apply();
   }
   function settings() {
-    return dialog('Анимации и звук',`<label class="preference">Скорость анимаций<select id="motion">
+    return dialog('Настройки',`<label class="preference">Скорость анимаций<select id="motion">
       ${[[1,'Обычная'],[.55,'Быстрая'],[0,'Без анимаций']].map(([value,label])=>`<option value="${value}" ${value===prefs.speed?'selected':''}>${label}</option>`).join('')}</select></label>
       <label class="preference">Громкость · <output id="volume-value">${Math.round(prefs.volume*100)}%</output>
       <input id="volume" type="range" min="0" max="100" value="${Math.round(prefs.volume*100)}"></label>
-      <label class="option"><input id="ambient" type="checkbox" ${prefs.ambient?'checked':''}>Звуки подземелья: факелы, капли и эхо</label>
-      <p class="muted">Настройки сохраняются автоматически.</p>`);
+      <label class="option"><input id="ambient" type="checkbox" ${prefs.ambient?'checked':''}>Звуки подземелья</label>
+      <label class="option"><input type="checkbox" id="pixelArt" ${g.pixelArt?'checked':''}>Пиксельные иллюстрации</label>`);
   }
   function change(el) {
     if (el.id==='motion') prefs.speed=+el.value;
@@ -40,6 +40,65 @@ const FX = (()=>{
     if (!prefs.speed || !el) return null;
     return el.animate(frames,{duration:ms*prefs.speed,delay:delay*prefs.speed,fill:'backwards',easing:'ease-out'});
   }
+  let popupMotion;
+  function openPopup(previous) {
+    if (popupMotion) {
+      popupMotion.onfinish=null;
+      popupMotion.cancel();
+    }
+    modal.inert=false;
+    const opening=!modal.open;
+    if (opening) modal.showModal();
+    const lesson=modal.querySelector('.lesson');
+    if (!lesson && !opening && previous===$('#dialog-title').textContent) return;
+    const start=opening?{opacity:0,translate:'0 9px',scale:.975}:{opacity:.35,translate:'0 5px'};
+    // Fixed dice and card effects must keep their viewport coordinates.
+    const frames=g.battle || g.riskChoice || g.mapChoice ? [{opacity:0},{opacity:1}] :
+      [start,{opacity:1,translate:'none',scale:1}];
+    popupMotion=animate(lesson || modal,frames,opening?190:145);
+  }
+  function dismissPopup(privateTurn) {
+    if (!modal.open) return;
+    popupMotion?.cancel();
+    // Return focus now. The outgoing window must not accept a second action.
+    modal.close();
+    function clear() {
+      modal.inert=false;
+      modal.replaceChildren();
+      BoardFX.quest(null);
+    }
+    if (!prefs.speed || privateTurn) return clear();
+    modal.inert=true;
+    popupMotion=animate(modal,[{opacity:1,translate:'none',scale:1},{opacity:0,translate:'0 7px',scale:.98}],135);
+    popupMotion.onfinish=clear;
+  }
+  // The final value stays in the document even if the player interrupts the animation.
+  function counter(el,from,delay=0) {
+    if (!prefs.speed || !el) return;
+    const number=el.lastChild, up=+number.textContent>from;
+    const roll=document.createElement('i');
+    roll.className='fx-count';
+    roll.innerHTML=`<i aria-hidden="true" data-from="${from}"></i><i></i>`;
+    number.replaceWith(roll);
+    roll.lastChild.append(number);
+    animate(roll.firstChild,[{opacity:1,translate:'none'},{opacity:0,translate:`0 ${up?'-':''}70%`}],185,delay);
+    const enter=animate(roll.lastChild,[{opacity:0,translate:`0 ${up?'':'-'}75%`},
+      {opacity:1,scale:1.24,filter:'brightness(1.7)',offset:.6},{opacity:1,scale:1,translate:'none'}],340,delay+65);
+    enter.onfinish=()=>roll.replaceWith(number);
+  }
+  function delta(el,n,delay) {
+    if (!prefs.speed || !el || !el.offsetWidth) return;
+    const tag=document.createElement('i');
+    tag.className=`fx-change ${n>0?'gain':'loss'}`;
+    tag.dataset.amount=n>0?`+${n}`:`−${-n}`;
+    tag.setAttribute('aria-hidden','true');
+    el.append(tag);
+    const motion=animate(tag,[{opacity:0,translate:'-50% -6px',scale:.8},
+      {opacity:1,translate:'-50% 2px',scale:1.14,offset:.24},
+      {opacity:1,translate:'-50% 5px',scale:1,offset:.7},
+      {opacity:0,translate:'-50% 13px'}],890,delay);
+    motion.onfinish=motion.oncancel=()=>tag.remove();
+  }
   // The game resolves immediately. Only the presentation uses the old state.
   function capture(cmd,a,b,c) {
     const p=g.hero, fight=g.battle;
@@ -49,6 +108,10 @@ const FX = (()=>{
       players:g.players.map(({id,pos,hp})=>({id,pos,hp})),battle:fight?{id:fight.id,source:fight.source,target:fight.target,
         stage:fight.stage,hp:fight.hp,count:fight.rolls.length,private:fight.private}:null,
       last:g.log[0],rolls:[],items:[],shuffled:false};
+    if (prefs.speed) {
+      old.tasksTop=$('.tasks')?.offsetTop;
+      old.gearCount=p.gear.length;
+    }
     g.onEvent=(event,value,player)=>{
       if (event==='die') old.rolls.push(value);
       if (event==='shuffle') old.shuffled=true;
@@ -82,32 +145,56 @@ const FX = (()=>{
     animate(box,[{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],220);
     setTimeout(()=>box.remove(),2800);
   }
-  function feedback(old) {
-    const p=g.hero, pulse=[{scale:1},{scale:1.26,filter:'brightness(1.75)'},{scale:1}];
-    if (old.ap>g.ap) animate($('.resources .bolt'),[{opacity:1},{opacity:0,scale:.4},{opacity:1}],400);
-    for (const [field,id] of [['glory','star'],['risk','skull']]) {
-      if (p[field]===old[field]) continue;
+  function interfaceMotion(old) {
+    if (!prefs.speed || !old) return;
+    const enter=[{opacity:0,translate:'0 9px'},{opacity:1,translate:'none'}];
+    if (g.phase==='pass' || old.cmd==='start' || old.phase==='pass') {
+      animate($('.curtain') || $('.profile'),enter,260);
+    }
+    const tasks=$('.tasks');
+    if (tasks && old.tasksTop!=null && tasks.offsetTop!==old.tasksTop) {
+      animate(tasks,[{translate:`0 ${old.tasksTop-tasks.offsetTop}px`},{translate:'none'}],230);
+    }
+    if (g.phase!==old.phase || old.cmd==='start' || old.pos!==g.hero.pos || !!old.battle!==!!g.battle) {
+      animate($('.actions:not(.in-battle)'),enter,210);
+    }
+    if (old.cmd==='target') animate($('.targets .chosen'),[{scale:.965},{scale:1}],160);
+    if (old.hero===g.hero.id && old.gearCount!==g.hero.gear.length) {
+      animate($('.inventory'),[{scale:1},{scale:1.18,borderColor:'var(--gold)'},{scale:1}],340);
+    }
+  }
+  function feedback(old,impact=0) {
+    const p=g.hero;
+    if (prefs.speed) for (const [id,from,to] of [['bolt',old.ap,g.ap],['star',old.glory,p.glory],['skull',old.risk,p.risk]]) {
+      if (to===from) continue;
       const target=$(`.resources .${id}`);
-      const gain=p[field]-old[field];
-      if (gain>0) mote($('.tile.current'),target,id,gain);
-      animate(target?.parentElement.querySelector('b'),pulse,360,gain>0?570:0);
+      if (!target) continue;
+      const collect=to>from && id!=='bolt' && old.pos!==p.pos;
+      const delay=collect?535:id==='bolt'?0:impact;
+      if (collect) mote($('.tile.current'),target,id,to-from);
+      else delta(target.parentElement,to-from,delay);
+      counter(target.parentElement.querySelector('b'),from,delay);
+      animate(target,[{scale:1},{scale:1.32,filter:'brightness(1.65)'},{scale:1}],380,delay);
     }
     if (p.hp!==old.hp) {
-      const healed=p.hp>old.hp;
+      const healed=p.hp>old.hp, delay=healed?0:impact;
       if (healed) Sfx.play('heal');
-      animate($('.life b'),pulse,350);
+      counter($('.life b'),old.hp,delay);
+      delta($('.life'),p.hp-old.hp,delay);
       for (let i=Math.min(p.hp,old.hp);i<Math.max(p.hp,old.hp);i++) {
         const heart=$(`.life span:nth-child(${i+1})`);
-        if (healed) animate(heart,[{clipPath:'inset(100% 0 0)'},{clipPath:'inset(0)'}],460);
+        if (healed) animate(heart,[{opacity:.25,filter:'grayscale(1)',scale:.7},
+          {opacity:1,filter:'brightness(1.7)',scale:1.55,offset:.55},{opacity:1,scale:1}],540,(i-old.hp)*80);
         else {
-          animate(heart,[{opacity:1,filter:'none',scale:1.25},{opacity:.2,scale:1}],350);
+          animate(heart,[{opacity:1,filter:'none',scale:1},{opacity:1,filter:'brightness(1.6)',scale:1.35,offset:.22},
+            {opacity:.25,filter:'grayscale(1)',scale:1}],350,delay);
           if (heart && prefs.speed) for (const side of [-1,1]) {
             const half=heart.firstElementChild.cloneNode(true);
             half.style.clipPath=side===1?'inset(0 0 0 50%)':'inset(0 50% 0 0)';
             half.classList.add('heart-half');
             heart.parentNode.append(half);
             half.style.left=heart.offsetLeft+'px';half.style.width=heart.offsetWidth+'px';
-            const split=animate(half,[{transform:'none',opacity:1},{transform:`translate(${side*12}px,17px) rotate(${side*30}deg)`,opacity:0}],480);
+            const split=animate(half,[{transform:'none',opacity:1},{transform:`translate(${side*12}px,17px) rotate(${side*30}deg)`,opacity:0}],480,delay);
             split.onfinish=()=>half.remove();
           }
         }
@@ -144,14 +231,15 @@ const FX = (()=>{
     document.querySelectorAll('.fx-signal,.reward-mote').forEach(el=>el.remove());
     BoardFX.after(old);
     HandFX.after(old);
-    DiceFX.after(old);
+    const impact=DiceFX.after(old);
+    interfaceMotion(old);
     if (!old || old.cmd==='start' || g.phase==='pass') return;
     if (g.phase==='over') {
       if (g.winner && old.phase!=='over') Sfx.play('win');
       animate($('.scoreboard'),[{opacity:0,translate:'0 20px'},{opacity:1,translate:'0 0'}],450);
-    } else if (old.hero===g.hero.id && old.phase!=='pass') feedback(old);
+    } else if (old.hero===g.hero.id && old.phase!=='pass') feedback(old,impact);
   }
-  return {get speed(){return prefs.speed;},init,animate,settings,change,capture,after};
+  return {get speed(){return prefs.speed;},init,animate,openPopup,dismissPopup,counter,settings,change,capture,after};
 })();
 
 function partyBar() {

@@ -169,17 +169,16 @@ const Missions = {
   },
   questList(compact=false) {
     const p = g.hero;
-    const rows = [...g.objectives,...Object.keys(g.droppedEscorts || {}),...p.done].map(id=>{
+    return [...g.objectives,...Object.keys(g.droppedEscorts || {}),...p.done].map(id=>{
       const q = this.quests[id], done = p.done.includes(id), target = this.destination(g,id);
       const label = done ? 'Выполнено' : target ? rooms[target].name : 'Любое помещение';
-      const mark = done ? 'check' : id===g.common ? 'users' : 'pin';
+      const mark = id===g.common ? 'users' : 'pin';
       const state = done ? 'done' : this.matches(g,id) ? 'here' : '';
       const prefix = g.droppedEscorts?.[id] ? 'Жетон: ' : p.tracking.includes(id) ? 'В пути: ' : '';
-      return btn(`quest:${id}`,`<span class="mini ${q.art}">${artwork(q)}</span><span class="copy"><strong>${q.name}</strong><small>${icon(mark,13)}${prefix}${label}</small></span>${done?'<span class="stamp">Готово</span>':icon('arrow',15)}`,`quest row ${state}`);
+      const detail = !done && (!compact || prefix)?`<small>${icon(mark,13)}${prefix}${label}</small>`:'';
+      const tail = done?'<span class="stamp">Готово</span>':compact && id===g.common?icon('users',15):'';
+      return btn(`quest:${id}`,`<span class="mini ${q.art}">${artwork(q)}</span><span class="copy"><strong>${q.name}</strong>${detail}</span>${tail}`,`quest row ${state}`,false,`${q.name} · ${prefix}${label}`);
     }).join('');
-    if (compact) return rows;
-    if (g.solo) return rows + `<p class="goal ${p.done.length===3?'here':''}">${icon('flag',16)}${p.done.length===3?'Вернитесь ко входу!':'После 3 заданий вернитесь ко входу.'}</p>`;
-    return rows + (g.common ? `<p class="goal">${icon('users',16)}Общее задание доступно всем.</p>` : '');
   },
   choices(g,id,quick=false) {
     const p = g.hero, q = this.quests[id], cost = this.cost(g,id) ? '1 действие' : 'бесплатно';

@@ -20,13 +20,20 @@ const DiceFX = (() => {
   function sum(n,bonus) {
     return `<span class="dice-add">${n} ${bonus<0?'−':'+'} ${Math.abs(bonus)}</span> <b class="dice-total">= ${n+bonus}</b>`;
   }
-  function arena(b=g.battle) {
-    const p=g.players[b.target], m=Combat.monster(b), enemy=m?m.name:g.name, name=heroes[p.id].name;
-    const art=m?artwork(b.quest?quests[b.quest]:m):portrait(g.hero.id);
+  function health(now,max) {
+    return `<span class="fighter-life">${badge('heart',now)}<span class="hp-meter" data-max="${max}" style="--hp:${now/max}" aria-hidden="true"><i></i><i></i></span></span>`;
+  }
+  function arena(b=g.battle,attacker=g.hero) {
+    const p=g.players[b.target], m=Combat.monster(b), enemy=m?m.name:heroes[attacker.id].name, name=heroes[p.id].name;
+    const art=m?artwork(b.quest?quests[b.quest]:m):portrait(attacker.id);
     const r=b.rolls.at(-1);
     const right=b.private || b.stage==='reply' || b.stage==='discard' || b.stage==='steal' && r.diff>0;
     const turn=right?'right':b.stage==='ready' || b.stage==='steal'?'left':'';
-    let body=`<div class="versus" data-turn="${turn}"><div class="${m && !b.hp?'defeated':''}">${art}<strong>${enemy}</strong>${badge('heart',m?b.hp:g.hero.hp)}</div>${icon(turn?'arrow':'sword',27)}<div>${portrait(p.id)}<strong>${name}</strong>${badge('heart',p.hp)}</div></div>`;
+    const hp=m?b.hp:attacker.hp;
+    let body=`<div class="versus" data-turn="${turn}">
+      <div class="${hp?'':'defeated'}">${art}<strong>${enemy}</strong>${health(hp,m?m.hp:heroes[attacker.id].hp)}</div>
+      ${icon(turn?'arrow':'sword',27)}
+      <div class="${p.hp?'':'defeated'}">${portrait(p.id)}<strong>${name}</strong>${health(p.hp,heroes[p.id].hp)}</div></div>`;
     if (!r) return body;
     const outcome=r.diff?`Сильнее: ${r.diff>0?name:enemy}`:'Ничья';
     body+=`<div class="roll dice-score"><b>${r.reply?'Контратака · ':''}${statNames[r.stat]}</b>
@@ -104,16 +111,23 @@ const DiceFX = (() => {
   function overlay(cls,html,duration,delay=0) {
     return transient(modal.open?modal:document.body,cls,html,[{opacity:0},{opacity:1,offset:.04},{opacity:1,offset:.9},{opacity:0}],duration,delay);
   }
-  function wound(actor,damage,delay,killed) {
-    const img=actor.querySelector('img');
+  function healthChange(actor,from,to,delay) {
+    if (from===to) return;
+    const meter=actor.querySelector('.hp-meter'), max=+meter.dataset.max;
+    const frames=[from,to].map(n=>({transform:`scaleX(${n/max})`}));
+    FX.counter(actor.querySelector('.badge'),from,delay);
+    FX.animate(meter.lastChild,frames,260,delay);
+    FX.animate(meter.firstChild,frames,420,delay+(to<from?230:0));
+    if (to>from) return;
+    const damage=from-to, img=actor.querySelector('img');
     FX.animate(actor,[0,-6,5,-4,3,0].map(x=>({transform:`translateX(${x}px)`})),300,delay);
-    FX.animate(actor.querySelector('.badge'),[{opacity:0,transform:'scale(1.45)'},{opacity:1,transform:'scale(1)'}],180,delay);
+    FX.animate(img,[{filter:'none'},{filter:'sepia(1) saturate(5) hue-rotate(-35deg) brightness(1.6)',offset:.28},{filter:'none'}],260,delay);
     const heart=icon('heart',23);
     const pop=transient(actor,'dice-damage',`−${damage}<span>${heart}${heart}</span>`,[
       {opacity:0,transform:'scale(.55)'},{opacity:1,transform:'translateY(-13px) scale(1.15)',offset:.3},
       {opacity:1,transform:'translateY(-25px)',offset:.77},{opacity:0,transform:'translateY(-34px)'}],690,delay);
     pop.querySelectorAll('svg').forEach((half,i)=>FX.animate(half,[{transform:'none'},{transform:`translate(${i?6:-6}px,4px) rotate(${i?25:-25}deg)`}],400,delay+80));
-    if (!killed) return;
+    if (to) return;
     FX.animate(img,[{opacity:1,filter:'none'},{opacity:.2,filter:'grayscale(1)'}],160,delay+100);
     const pieces=[[-1,-1,'0 0,100% 0'],[1,-1,'100% 0,100% 100%'],[1,1,'100% 100%,0 100%'],[-1,1,'0 100%,0 0']];
     for (const [x,y,edge] of pieces) {
@@ -152,11 +166,11 @@ const DiceFX = (() => {
       }
     }
     if (!b || before.ended && !rolled && !hit) return;
-    let scene=$('.actions.in-battle') || modal;
-    if ((before.ended || !scene.querySelector('.versus')) && FX.speed && (enter || rolled || hit)) {
-      scene=overlay('dice-ending',arena(b),rolled?2000:1300);
+    let scene=$('.actions.in-battle') || (modal.open?modal:null);
+    if ((before.ended || !scene?.querySelector('.versus')) && FX.speed && (enter || rolled || hit)) {
+      scene=overlay('dice-ending',arena(b,g.players[before.turn]),rolled?2000:1300);
     }
-    const actors=scene.querySelectorAll('.versus > div');
+    const actors=scene?.querySelectorAll('.versus > div') || [];
     const delay=rolled?940:0;
     if (hit) impact(actors,r,delay);
     if (!FX.speed || !actors.length) return;
@@ -170,14 +184,17 @@ const DiceFX = (() => {
         });
       });
     }
-    const monster=Combat.monster(b);
-    const losses=[monster?(enter?0:prev.hp-b.hp):before.hp-g.hero.hp,before.players[b.target].hp-g.players[b.target].hp];
-    losses.forEach((n,i)=>{ if (n>0) wound(actors[i],n,delay+120,i===0 && monster && !b.hp); });
+    const at=hit?delay+120:0;
+    if (Combat.monster(b)) {
+      if (!enter) healthChange(actors[0],prev.hp,b.hp,at);
+    } else healthChange(actors[0],before.hp,g.players[before.turn].hp,at);
+    healthChange(actors[1],before.players[b.target].hp,g.players[b.target].hp,at);
     if (b.stage==='reply' || before.cmd==='defend' || before.cmd==='respond') {
       const right=b.private || b.stage==='reply';
       FX.animate(scene.querySelector('.versus > .arrow'),[{opacity:0,translate:`${right?-45:45}px`},{opacity:1,translate:'0px'}],290,delay+150);
       FX.animate(scene.querySelector('.counterattack'),[{opacity:0},{opacity:1}],220,delay+150);
     }
+    return at;
   }
-  return {arena,choice,after,hint:'<small class="dice-hint">Потяните кубик и отпустите или нажмите кнопку.</small>'};
+  return {arena,choice,after};
 })();
