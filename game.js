@@ -366,6 +366,36 @@ class Game {
   get canChallenge() { return Combat.canChallenge(this); }
   strike(stat) { Combat.strike(this,stat); }
   finishBattle(destination='discard',replace=-1) { Combat.finish(this,destination,replace); }
+  // Only skip mandatory steps. Each encounter can start another one.
+  settle() {
+    let ended;
+    while (this.phase!=='over' && !this.mapChoice) {
+      const b=this.battle, c=this.riskChoice, p=this.hero;
+      if (c) {
+        const owner=this.players[c.target];
+        if (!c.item || owner.glory>=adventures[c.item].cost || owner.attachment===c.item) break;
+        this.discardGear(owner,c.item);
+        this.riskChoice=null;
+        if (this.solo) this.nextEncounter();
+      } else if (b?.stage==='discard') {
+        const items=this.defender.gear.filter(id=>adventures[id].kind===b.lose);
+        if (items.length!==1) break;
+        this.discardGear(this.defender,items[0]);
+        Combat.afterHit(this);
+      } else if (b) {
+        if (b.stage!=='result' || b.risk) break;
+        const keep=b.source==='evil' && b.hp && !b.dismissed && p.hp;
+        if (keep && (!adventures[b.id].boss || b.hp===adventures[b.id].hp || p.lair.length>=3)) break;
+        if (this.solo && p.hand.some(id=>adventures[id].kind==='treasure' && !this.restriction(id))) break;
+        ended=b;
+        this.finishBattle(keep?'lair':'discard');
+      } else {
+        if (this.phase==='draw' && (this.solo?!this.deck.length && !this.discard.length:!p.hand.length)) this.finishTurn();
+        break;
+      }
+    }
+    return ended;
+  }
   advance() {
     if (this.battle || this.mapChoice || this.riskChoice) return;
     if (this.phase==='pass') this.phase = 'evil';

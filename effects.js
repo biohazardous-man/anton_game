@@ -20,8 +20,7 @@ const FX = (()=>{
       <label class="preference">Громкость · <output id="volume-value">${Math.round(prefs.volume*100)}%</output>
       <input id="volume" type="range" min="0" max="100" value="${Math.round(prefs.volume*100)}"></label>
       <label class="option"><input id="ambient" type="checkbox" ${prefs.ambient?'checked':''}>Звуки подземелья: факелы, капли и эхо</label>
-      <p class="muted">Чтобы играть без звука, поставьте громкость на ноль. Настройки действуют и в следующих партиях.</p>
-      ${btn('close','Готово','primary')}`);
+      <p class="muted">Настройки сохраняются автоматически.</p>`);
   }
   function change(el) {
     if (el.id==='motion') prefs.speed=+el.value;
@@ -85,13 +84,6 @@ const FX = (()=>{
   }
   function feedback(old) {
     const p=g.hero, pulse=[{scale:1},{scale:1.26,filter:'brightness(1.75)'},{scale:1}];
-    if (old.last!==g.log[0]) {
-      const count=g.log.indexOf(old.last);
-      const entries=document.querySelectorAll('.journal .entry');
-      for (let i=0;i<Math.min(5,count<0?entries.length:count);i++) {
-        animate(entries[i],[{translate:'14px 0',opacity:0},{translate:'0 0',opacity:1}],220,i*40);
-      }
-    }
     if (old.ap>g.ap) animate($('.resources .bolt'),[{opacity:1},{opacity:0,scale:.4},{opacity:1}],400);
     for (const [field,id] of [['glory','star'],['risk','skull']]) {
       if (p[field]===old[field]) continue;
@@ -122,6 +114,17 @@ const FX = (()=>{
       }
     }
     const messages=[];
+    const last=g.log[0];
+    if (!prefs.speed && old.ended && old.rolls.length && old.ended.rolls.length) {
+      const r=old.ended.rolls.at(-1);
+      const enemy=Combat.monster(old.ended)?.name || g.name;
+      messages.push(`<strong>${enemy} ${r.a+r.power} : ${r.d+r.defense} ${heroes[g.players[old.ended.target].id].name}</strong>`);
+    }
+    if (old.last!==last && !g.battle && (last.icon==='skull' || last.icon==='bag' ||
+        last.icon==='dice' && !old.ended && (old.cmd==='mission' || old.cmd==='attempt') ||
+        last.icon==='map' && old.cmd==='move' && p.pos===old.pos)) {
+      messages.push(`<div>${icon(last.icon,16)} ${last.text}</div>`);
+    }
     if (old.level!==p.level) {
       const changes=statNames.map((_,i)=>`${icon(statIcons[i],16)} ${old.stats[i]} → ${g.stat(p,i)}`).join('　');
       messages.push(`<strong>Уровень ${old.level} → ${p.level}</strong><div>${changes}</div>`);
@@ -152,7 +155,7 @@ const FX = (()=>{
 })();
 
 function partyBar() {
-  const portraits=g.players.map((p,i)=>`<span data-player="${i}" class="${p.hp?'':'fallen'}" title="${heroes[p.id].name} · ${p.hp} здоровья">${portrait(p.id)}${badge('heart',p.hp)}</span>`).join('');
+  const portraits=g.players.map((p,i)=>p===g.hero?'':`<span data-player="${i}" class="${p.hp?'':'fallen'}" title="${heroes[p.id].name} · ${p.hp} здоровья">${portrait(p.id)}</span>`).join('');
   return btn('party',portraits+icon('users',19),'party-bar',false,'Осмотреть героев');
 }
 function partyDialog() {

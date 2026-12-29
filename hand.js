@@ -37,9 +37,16 @@ const HandFX = (() => {
   function card(id,i,ids) {
     const c = adventures[id], risk = isRisk(id), {limit,target} = option(id,i);
     const x = (2*i+1-ids.length)/Math.max(ids.length-1,4);
-    const tag = limit || (discarding()?'Можно сбросить':'Можно сыграть');
-    return `<button type="button" class="card ${c.art} ${risk?'danger':''} ${limit?'unavailable':'playable'}" data-act="hand:${i}" data-id="${id}" data-index="${i}" aria-label="${c.name}: ${effect(c)}. ${tag}" style="--fan-angle:${x*3}deg;--fan-drop:${x*x*4-2}px">
-      <span class="drawing ${c.art}">${artwork(c)}</span>${badge(risk?'skull':'star',g.price(id,target))}${limit?'':icon('check',16)}<strong>${c.name}</strong><small>${effect(c)}</small></button>`;
+    const drop = discarding(), price = g.price(id,target);
+    const tag = limit || (drop?'Можно сбросить':'Можно сыграть');
+    const choose = !limit && !drop && (g.choices(id) || risk && (target!==g.target || g.phase!=='evil' && g.rivals.length>1));
+    const action = drop?`finish:hand:${i}`:choose?`hand:${i}`:`play:hand:${i}`;
+    const label = drop?'Сбросить':choose?'Цель…':'Сыграть';
+    return `<div class="card ${c.art} ${risk?'danger':''} ${limit?'unavailable':'playable'}" data-id="${id}" data-index="${i}" style="--fan-angle:${x*3}deg;--fan-drop:${x*x*4-2}px">
+      <span class="drawing ${c.art}">${artwork(c)}</span>${badge(risk?'skull':'star',price)}<strong>${c.name}</strong>
+      ${btn(`hand:${i}`,'','card-info',false,`${c.name}: ${effect(c)}. ${tag}`)}
+      ${limit?`<small>${effect(c)}</small>`:btn(action,label,'quick',false,drop?`Сбросить «${c.name}» и закончить ход`:`${label} · ${c.name} · ${price} ${risk?'риска':'славы'}`)}
+    </div>`;
   }
   function view() {
     hide();
@@ -105,8 +112,8 @@ const HandFX = (() => {
     el.style.setProperty('--light',`${x*100}% ${y*100}%`);
   });
   document.addEventListener('pointerout',e=>{ if (active && e.pointerType==='mouse' && !active.contains(e.relatedTarget)) hide(); });
-  document.addEventListener('focusin',e=>{ if (e.target.matches('.fan > .card:focus-visible')) inspect(e.target); });
-  document.addEventListener('focusout',e=>{ if (e.target===active) hide(); });
+  document.addEventListener('focusin',e=>{ if (e.target.matches('.fan .card button:focus-visible')) inspect(e.target.closest('.card')); });
+  document.addEventListener('focusout',e=>{ if (active?.contains(e.target)) hide(); });
   window.addEventListener('scroll',hide,true);
   window.addEventListener('resize',hide);
   window.addEventListener('blur',hide);

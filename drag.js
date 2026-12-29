@@ -58,8 +58,7 @@ const TableDrag=(()=>{
       for (const tile of all('#board .tile[data-pos]')) {
         const pos=tile.dataset.pos;
         if (pos===g.hero.pos) continue;
-        const ask=g.exit(pos)!=='.' || rooms[g.board[pos]].obstacle;
-        add(tile,`${ask?'room':'move'}:${pos}`,BoardFX.route(pos),g.canMove(pos)?'':d.message);
+        add(tile,tile.dataset.act,BoardFX.route(pos),g.canMove(pos)?'':d.message);
       }
     } else if (d.kind==='loot') {
       d.message='Перетащите предмет на портрет героя.';

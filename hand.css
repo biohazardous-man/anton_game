@@ -18,7 +18,10 @@
 .fan > .card strong { text-wrap:balance; }
 .fan > .card.unavailable .drawing { filter:saturate(.64) brightness(.77); }
 .fan > .card.playable { border-color:#86d6b3; box-shadow:0 2px 8px #61e1b327,inset 0 0 0 2px #78e2bb1f; }
-.fan > .card.playable > .check { position:absolute; top:6px; right:6px; color:#9af7cd; border:1px solid; border-radius:50%; background:#12322c; padding:1px; stroke-width:3; }
+.card { align-items:center; text-align:center; }
+.card-info { position:absolute; inset:0; z-index:1; cursor:grab; }
+.card .quick { position:relative; z-index:2; flex:none; width:95%; min-height:25px; font-size:clamp(11px,10cqw,14px); font-weight:600; color:#a0e9ce; background:#18302e; border:1px solid #41675c; }
+.card .quick:hover { background:#23433e; }
 .fan > .card:hover { border-color:color-mix(in srgb,var(--tone) 62%,#c9b895); }
 html:not(.dragging) .fan > .card.inspected { transform:perspective(580px) translateY(-7px) scale(1.035) var(--tilt,rotateX(0deg)); z-index:2; border-color:var(--gold); box-shadow:0 6px 12px #08080b99,0 1px 10px #e4ad432e; }
 html:not(.dragging) .card.inspected::before { content:''; position:absolute; inset:0 0 -12px; }
@@ -56,7 +59,6 @@ html:is(.dragging,.no-motion) .fan > .card { transform:none; }
   .hand-pile .icon { width:12px; height:12px; }
   .hand .fan { padding:10px 6px 6px; gap:7px; }
   .fan > .card { flex-shrink:0; width:96px; padding-bottom:6px; transform:none; }
-  .fan > .card.playable > .check { top:4px; right:4px; width:14px; height:14px; }
 }
 @media (max-width:400px) {
   .hand-head .divider i { display:none; }

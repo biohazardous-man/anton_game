@@ -47,19 +47,26 @@ function effect(c) {
 }
 function dashboard() {
   const p = g.hero, h = heroes[p.id];
-  const hearts = Array.from({length:h.hp},(_,i)=>`<span class="${i<p.hp?'':'lost'}">${icon('heart',21)}</span>`).join('');
-  return `<aside class="left rail"><section class="profile">
-    ${btn('hero',`${portrait(p.id)}<span class="copy"><strong>${h.name}</strong><small>${h.role} <i>·</i> Ур. ${p.level}</small></span>${icon('arrow',17)}`,'identity row')}
-    <div class="life" title="Здоровье">${hearts}<b>${p.hp}<em> / ${h.hp}</em></b></div>
-    ${stats(p)}
+  const hearts = Array.from({length:h.hp},(_,i)=>`<span class="${i<p.hp?'':'lost'}">${icon('heart',17)}</span>`).join('');
+  return `<section class="profile">
+    ${btn('hero',`${portrait(p.id)}<span class="copy"><strong>${h.name}</strong>
+      <span class="life">${hearts}<b>${icon('heart',15)}${p.hp}</b></span></span>`,'identity row',false,`${h.name} · уровень ${p.level} · здоровье ${p.hp} из ${h.hp}`)}
     <div class="resources">
-      <div>${icon('bolt',19)}<span>Действия</span><b>${g.ap}<em> / ${g.stat(p,2)}</em></b></div>
-      <div>${icon('star',19)}<span>Слава</span><b>${p.glory}</b></div>
-      <div title="${g.solo?'По одному броску за каждое очко риска при входе':'Соперники тратят ваш риск на злодеяния'}">${icon('skull',19)}<span>${g.solo?'Риск локации':'Риск'}</span><b>${g.solo?g.room.risk:p.risk}</b></div>
+      <div title="Действия">${icon('bolt',18)}<b>${g.ap}</b></div>
+      <div title="Слава">${icon('star',18)}<b>${p.glory}</b></div>
+      ${g.solo?'':`<div title="Риск">${icon('skull',18)}<b>${p.risk}</b></div>`}
+      ${btn('gear',`${icon('bag')} ${p.gear.length}`,'inventory',!!g.battle,'Инвентарь')}
+      ${btn('tasks',`${icon('scroll')} ${p.done.length}/3`,'',false,'Задания')}
     </div>
-    ${btn('gear',`${icon('bag')}Инвентарь <span>${p.gear.length}</span>${icon('arrow',15)}`,'inventory')}
-    ${btn('tasks',`${icon('scroll')} ${p.done.length}/3`,'mobile')}
-    </section><section class="tasks">${heading('scroll','Задания',`<span class="count">${p.done.length} / 3</span>`)}${Missions.questList()}</section></aside>`;
+  </section>`;
+}
+function tools() {
+  return `<nav aria-label="Игра">
+    ${g.solo || g.phase==='pass'?'':partyBar()}
+    ${btn('rules',icon('book',19),'',false,'Правила')}
+    ${btn('settings',icon('settings',19),'',false,'Анимации и звук')}
+    ${btn('new',icon('plus',19),'',false,'Новая игра')}
+  </nav>`;
 }
 function tileContent(id,pos) {
   const r = rooms[id];
@@ -83,8 +90,7 @@ function mapView() {
   const options = g.phase === 'place' ? g.placements() : [];
   const tile = ([pos,id]) => {
     const [x,y] = coords(pos), here = pos===g.hero.pos, walk = g.canMove(pos);
-    const hint = g.exit(pos);
-    const direct = walk && hint === '.' && !rooms[id].obstacle;
+    const direct = walk && !(id==='r84' && g.hero.glory>=3);
     const label = `${walk?'Перейти: ':''}${rooms[id].name}`;
     const sides = Dungeon.exits(g,pos);
     const paths = neighbors(pos).map((cell,i) => i<2 && g.board[cell] && sides[i]!=='#' && Dungeon.exits(g,cell)[i+2]!=='#' ? `<i class="path d${i}"></i>`:'').join('');
@@ -121,7 +127,7 @@ function positionMap(follow=false) {
     camera.y = clamp((cy-y)*width*.87,h-24-width*(.73+dy*.87));
   }
   let {x,y} = camera;
-  if (g.battle) {
+  if (g.battle && !$('.actions.in-battle')) {
     [cx,cy] = coords(g.defender.pos);
     width *= 1.4;
     x = w>640 ? -w*.32 : 0;
@@ -131,51 +137,42 @@ function positionMap(follow=false) {
   field.style.cssText = `--tile:${width}px;left:calc(50% + ${x-cx*width*1.14}px);top:calc(50% + ${y-cy*width*.87}px)`;
 }
 function targetList() {
-  return `<div class="targets">${g.rivals.map(p => btn(`target:${g.players.indexOf(p)}`,`${portrait(p.id)}<span class="copy"><strong>${heroes[p.id].name}</strong><small>${icon('heart',14)}${p.hp} ${icon('skull',15)}${p.risk}</small></span>${g.target===p?icon('check'):''}`,`row ${g.target===p?'chosen':''}`)).join('')}</div>`;
+  return `<div class="targets">${g.rivals.map(p => btn(`target:${g.players.indexOf(p)}`,`${portrait(p.id)}<span class="copy"><strong>${heroes[p.id].name}</strong><small>${icon('heart',14)}${p.hp} ${icon('skull',15)}${p.risk}</small></span>${g.target===p?icon('check'):''}`,`row ${g.target===p?'chosen':''}`,false,`${heroes[p.id].name} · ${p.hp} здоровья · ${p.risk} риска`)).join('')}</div>`;
 }
 function actions() {
   const p = g.hero;
-  if (g.phase==='place') return `${heading('map',g.extra?'Исследование':'Фаза локаций')}
+  if (g.phase==='place') return `${heading('map',g.extra?'Исследование':'Новая локация')}
     ${btn('preview',tileContent(g.nextTile),'tile preview')}
-    <p>Выберите на карте клетку с <b class="gold">+</b> для новой локации.</p>
     ${btn('random',`${icon('dice',19)} Разместить случайно`,'primary')}`;
-  if (g.phase==='evil') return `${heading('skull','Фаза злодеяний')}<p>Выберите цель. Сыграйте карты риска с руки или из логова.</p>${targetList()}
+  if (g.phase==='evil') return `${heading('skull','Злодеяния')}${targetList()}
     ${p.lair.length ? btn('gear',`Логово · ${p.lair.length}`,'secondary'):''}${btn('advance',(g.tiles.length?'К локациям ':'К подвигам ')+icon('arrow'),'primary')}`;
   if (g.phase==='act') {
     const fights = g.board[p.pos] !== entrance && g.rivals.some(r=>r.pos===p.pos);
-    const tasks = g.objectives.filter(id => Missions.matches(g,id));
-    return `${heading('bolt','Фаза подвигов')}
-      <div class="location">${icon('pin',16)}${g.room.name}</div>
-      <p>${p.down?'Вы упали. Чтобы двигаться, сначала поднимитесь.':g.solo && p.done.length===3?'Вернитесь в преддверие гробницы.':g.ap?'Выберите соседнюю локацию для перехода или сыграйте карту с руки.':'Действия закончились. Можно сыграть карту или выполнить задание.'}</p>
+    const h = heroes[p.id];
+    const hint = p.down?'Сначала поднимитесь.':g.solo && p.done.length===3?'Вернитесь ко входу.':'';
+    return `${heading('bolt','Подвиги')}${hint?`<p>${hint}</p>`:''}
       ${Dungeon.actions(g)}${Missions.actions(g)}
       ${p.down ? btn('stand','Подняться · 1 действие','secondary',!g.ap) : ''}
-      ${tasks.map(id=>btn(`quest:${id}`,`${icon('scroll')} ${quests[id].name}`,'secondary accent')).join('')}
-      ${fights ? btn('duel',`${icon('sword')} Вызвать на бой`,'secondary',p.down || !g.ap || g.attacked) : ''}
-      ${g.tiles.length ? btn('explore',`${icon('map')} Исследовать <span>1 ${icon('bolt',15)}</span>`,'secondary',!g.ap || p.down) : ''}
-      ${p.skillLost || !['h103','h105'].includes(p.id) ? '' : btn('hero',`${icon('star')} ${heroes[p.id].skill} <span>${heroes[p.id].cost} ${icon('star',15)}</span>`,'secondary',p.skillUsed)}
+      ${fights && !p.down && g.ap && !g.attacked ? btn('duel',`${icon('sword')} Вызвать на бой`,'secondary') : ''}
+      ${g.tiles.length && g.ap && !p.down ? btn('explore',`${icon('map')} Исследовать <span>1 ${icon('bolt',15)}</span>`,'secondary') : ''}
+      ${g.skillLimit()?'':btn('skill',`${h.skill} <span>${p.id==='h103'?`1 ${icon('bolt',15)} `:''}${h.cost} ${icon('star',15)}</span>`,'secondary',false,h.description)}
       ${btn('advance','Закончить подвиги '+icon('arrow',16),'primary')}`;
   }
-  if (g.solo) return `${heading('cards','Добор карт')}<p>Можно взять одну карту славы. Сбрасывать карты не нужно.</p>${btn('finish:draw','Взять карту и закончить ход','primary',!g.deck.length&&!g.discard.length)}${btn('finish','Не брать карту','secondary')}`;
-  return `${heading('cards','Сброс и добор')}<p>${p.hand.length?'Сбросьте карту с руки, сокровище или монстра из логова. Рука пополнится до пяти карт.':'Рука пуста. Возьмите пять карт.'}</p>${p.hand.length?btn('gear','Выбрать из инвентаря','secondary',!p.lair.length&&!p.gear.some(id=>adventures[id].kind==='treasure')):btn('finish','Завершить ход','primary')}`;
-}
-function historyView() {
-  return `<ol class="history">${g.log.map((e,i)=>`${g.log[i-1]?.round!==e.round?`<li class="round">Ход ${e.round}</li>`:''}<li class="entry log-${e.icon}">${icon(e.icon,16)}<span>${e.text}</span></li>`).join('')}</ol>`;
+  if (g.solo) return `${heading('cards','Добор')}${btn('finish:draw','Взять карту славы','primary')}${btn('finish','Не брать карту','secondary')}`;
+  return `${heading('cards','Сбросьте одну карту')}${p.lair.length || g.treasures(p).length?btn('gear','Выбрать из инвентаря','secondary'):''}`;
 }
 function render(before) {
-  $('#top').innerHTML = `<div class="brand">${icon('tower',34)}<h1>Подземелье</h1></div>
-    <div class="mode">${icon(g.solo?'user':'users')} ${g.solo?'Соло':'Хотсит'}<i></i>${icon('hour',16)} Ход ${g.round}</div>
-    <nav>${g.solo || g.phase==='pass' || g.phase==='over'?'':partyBar()}
-      ${btn('settings',icon('settings',20),'settings',false,'Анимации и звук')}
-      ${btn('rules',`${icon('book')}<span>Правила</span>`,'rules',false,'Правила')}${btn('new',`${icon('plus')}<span>Новая игра</span>`,'new',false,'Новая игра')}</nav>`;
   const table = $('#table');
   if (g.phase==='pass' || g.phase==='over') {
     const pass = g.phase==='pass', id = pass ? g.hero.id : g.winner;
     table.innerHTML = `<section class="curtain">${id?portrait(id):image(itemArt('skull'))}<small>${pass?'Передайте ход':g.winner?'Победа':'Поражение'}</small><h2>${id?heroes[id].name:'Герой пал'}</h2>
       <p>${pass?'Остальные игроки не должны видеть вашу руку.':g.winner?g.solo?'Три задания выполнены. Вы вернулись ко входу.':g.rivals.length && g.hero.done.length===3?'Три задания выполнены.':'Остался один герой.':'Подземелье забрало ещё одного героя.'}</p>
-      ${pass?btn('advance','Начать ход','primary'):results()+btn('new','Новая игра','primary')+btn('journal','Журнал партии','secondary')}</section>`;
+      ${pass?btn('advance','Начать ход','primary')+tools():results()+btn('new','Новая игра','primary')}</section>`;
   } else {
-    table.innerHTML = `${dashboard()}<div class="center">${mapView()}${hand()}</div>
-      <aside class="right rail"><section class="actions">${actions()}</section><section class="journal">${heading('log','Журнал',btn('journal',icon('expand',16),'',false,'Открыть журнал'))}${historyView()}</section></aside>`;
+    const roll = g.solo && g.battle?.stage==='ready' && !Combat.responses(g).length;
+    table.innerHTML = `<div class="center">${mapView()}${hand()}</div>
+      <aside class="rail">${dashboard()}<section class="actions${roll?' in-battle':''}">${roll?fightDialog(true):actions()}</section>
+        <section class="tasks">${Missions.questList(true)}</section>${tools()}</aside>`;
     positionMap();
   }
   showDialog();

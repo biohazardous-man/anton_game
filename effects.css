@@ -1,19 +1,14 @@
 :root { --motion:1; }
 .no-motion *, .no-motion *::before, .no-motion *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
 button:enabled:active:not(.tile,.card) { translate:0 2px; box-shadow:inset 0 2px 5px #08080ca3; }
-nav { gap:clamp(12px,1.4vw,25px); }
-button.settings { color:var(--gold); padding:7px; }
 .preference { display:block; margin:21px 0; }
 .preference select, .preference input { display:block; margin-top:10px; width:100%; accent-color:var(--gold); }
 .option input { accent-color:var(--gold); }
 .order { display:flex; justify-content:space-between; margin-top:12px; }
 .order button { padding:8px; color:var(--soft); font-size:14px; }
-.party-bar { display:flex; gap:9px; }
-.party-bar > span, .party-player > div:first-child { display:flex; align-items:center; gap:8px; }
-.party-bar > span { border:1px solid #444753; border-radius:20px; padding:2px 8px 2px 2px; background:#0b0f18; }
+.party-bar { display:flex; gap:5px; }
+.party-player > div:first-child { display:flex; align-items:center; gap:8px; }
 .party-bar .portrait { width:27px; border-radius:50%; outline:0; box-shadow:none; }
-.party-bar .badge { font-size:12px; gap:3px; }
-.party-bar > svg { display:none; }
 .party-bar .fallen { opacity:.4; filter:grayscale(1); }
 .party-player { padding:14px 0; }
 .party-player+.party-player { border-top:1px solid var(--trim); }
@@ -29,9 +24,6 @@ button.settings { color:var(--gold); padding:7px; }
 .score strong { display:block; font-size:18px; margin-bottom:6px; }
 .score.victor { border-color:var(--gold); background:linear-gradient(125deg,#392d22,#171d29 80%); }
 .score p { padding:0; font-size:13px; margin-top:6px; }
-.log-flag span,.log-star span { color:#efcf90; }
-.log-heart span,.log-skull span { color:#ffb5a4; }
-.log-check span,.log-shield span { color:#a0d8c6; }
 .quest.done { position:relative; opacity:.82; }
 .quest.done .copy { padding-right:42px; }
 .stamp { position:absolute; right:0; color:#88c2a9; border:1px solid; outline:1px solid #88c2a97d; outline-offset:2px; border-radius:3px; rotate:-12deg; font:700 10px var(--serif); text-transform:uppercase; background:#122522f0; padding:4px; }
@@ -39,8 +31,7 @@ button.settings { color:var(--gold); padding:7px; }
 .life .heart-half { position:absolute; pointer-events:none; z-index:4; }
 .fx-signal, .reward-mote, .table-tip { position:fixed; z-index:120; pointer-events:none; border:1px solid #947248; background:#121824f7; border-radius:7px; box-shadow:0 5px 20px #0009; color:#fff0d3; }
 .reward-mote { display:flex; align-items:center; padding:4px 8px; font-size:16px; gap:5px; }
-.fx-signal { text-align:center; top:calc(var(--head) + 10px); left:50%; transform:translateX(-50%); display:grid; gap:6px; width:max-content; max-width:90vw; padding:10px 18px; }
-dialog .fx-signal { top:10px; }
+.fx-signal { text-align:center; top:10px; left:50%; transform:translateX(-50%); display:grid; gap:6px; width:max-content; max-width:90vw; padding:10px 18px; }
 .item-signal { display:flex; align-items:center; gap:10px; font-size:14px; }
 .item-signal .mini { width:36px; }
 .table-tip { z-index:250; padding:8px 11px; max-width:min(294px,90vw); font-size:13px; white-space:pre-line; }
@@ -60,26 +51,7 @@ dialog .fx-signal { top:10px; }
 .drag-pawn { border:2px solid var(--gold); border-radius:50%; }
 .drag-monster { display:grid; justify-items:center; text-align:center; }
 .drag-monster img { width:64px; height:64px; object-fit:cover; }
-@media (max-width:1120px) {
-  .party-bar .badge { display:none; }
-  .party-bar > span { padding:2px; }
-}
-@media (max-width:820px) {
-  .party-bar > span { display:none; }
-  .party-bar > svg { display:block; color:var(--gold); }
-  button.settings { padding:3px; }
-  nav { gap:10px; }
-}
 @media (max-width:550px) {
-  .new span { display:none; }
-  .brand h1 { font-size:18px; }
-  .mode { gap:3px; padding-left:7px; margin-left:7px; }
-  .new { padding:0 4px; }
-  nav { gap:7px; }
   .order button { padding:10px; }
   .fx-signal { font-size:13px; }
-}
-@media (max-width:385px) {
-  .brand svg { display:none; }
-  .mode { font-size:10px; }
 }

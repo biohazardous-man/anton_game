@@ -22,9 +22,10 @@ function rulesDialog() {
     <li>В начале хода герой получает по действию за единицу скорости. Изменения скорости влияют на действия со следующего хода.</li>
     <li>В хотсите выберите соперника. Оплатите монстров и проклятья его риском. Разыгрывайте столкновения по одному.</li>
     <li>Положите бесплатную локацию на одну из клеток с плюсом. Игра сама подбирает поворот на 180°. Карту можно перетаскивать и масштабировать.</li>
-    <li>Переход или исследование стоят 1 действие. Нажмите на карту в руке, чтобы узнать эффект и цену. Нажмите на портрет, чтобы применить умение.</li>
+    <li>Переход или исследование стоят 1 действие. Нажмите на соседнюю локацию, чтобы перейти. Игра сама проверит выход и препятствия. Если мост можно оплатить, выберите плату или бросок.</li>
     <li>В соло можно взять карту славы. В хотсите сбросьте одну карту и доберите до пяти. Одно неиспользованное действие сохранится для вызова в чужой ход.</li></ol>
     <h3>Управление</h3>
+    <p>Нажмите на рисунок карты, чтобы прочитать её. Кнопка под названием сразу разыгрывает или сбрасывает карту. Нажмите на портрет героя, чтобы увидеть его характеристики и умение.</p>
     <p>Потяните локацию на знак «+», фишку в соседнюю комнату, а предмет на свой портрет или инвентарь. В хотсите перетащите монстра на соперника. После боя перетащите уцелевшего монстра на выбранное действие. В конце хода перетащите карту в сброс.</p>
     <p>Чтобы сменить порядок карт, перетащите одну карту на другую. На телефоне удерживайте карту для осмотра, затем потяните. Смахните вбок для прокрутки руки.</p>
     <p>В бою можно бросить кубик движением указателя. Сила броска не влияет на результат. Все действия также доступны по нажатию. Скорость анимаций и звук можно изменить в настройках.</p>
@@ -61,9 +62,13 @@ function cardDialog(zone,index) {
     if (id==='a24' && g.phase==='act' && !p.teleported) body+=`<h3>Телепортироваться</h3>${destinations(id,'teleport')}`;
     if (id==='a25' || id==='a46') body+=btn(`rerollCheck:${id}`,p.reroll===id?'Отменить переброс':'Перебросить следующую проваленную проверку','secondary');
   } else {
-    if (isRisk(id) && c.any && g.phase==='act') body+='<h3>Чей риск потратить?</h3>'+targetList();
-    const lock=g.restriction(id,lair?index:-1);
-    if (lock) body+=`<p class="muted">${lock}</p>`;
+    const slot=lair?index:-1, lock=g.restriction(id,slot);
+    if (isRisk(id) && g.rivals.length>1 && (g.phase==='evil' || c.any && g.phase==='act')) {
+      body+='<h3>Против кого сыграть?</h3>'+g.rivals.map(target=>{
+        const why=g.restriction(id,slot,target);
+        return btn(`play:${zone}:${index}::${g.players.indexOf(target)}`,`${heroes[target.id].name} ${badge('skull',g.price(id,target))}`,'secondary',!!why,why);
+      }).join('');
+    } else if (lock) body+=`<p class="muted">${lock}</p>`;
     else if (g.choices(id)) body+=`<h3>Выберите цель</h3>${destinations(id,`play:${zone}:${index}`)}`;
     else body+=btn(`play:${zone}:${index}`,isRisk(id)?`Сыграть против ${heroes[g.target.id].name}`:'Сыграть карту','primary');
   }
@@ -95,7 +100,7 @@ function fightResult(b,m) {
     for (const p of g.rivals) body+=btn(`award:${g.players.indexOf(p)}`,heroes[p.id].name,'secondary');
     return body+btn('award:skip','Не добавлять риск','primary');
   }
-  if (b.source==='evil' && b.hp && !b.dismissed && g.hero.hp) {
+  if (b.source==='evil') {
     body+='<h3>Куда отправить монстра?</h3><p class="muted">Перетащите монстра на один из вариантов или нажмите кнопку.</p>';
     if (g.hero.lair.length<3) body+=btn('resolve:lair','В логово','primary');
     else body+=g.hero.lair.map((a,i)=>btn('resolve:lair:'+i,`Вместо «${adventures[a.id].name}»`,'secondary')).join('');
@@ -103,21 +108,16 @@ function fightResult(b,m) {
     if (m.boss) return body;
     return body+btn('resolve','В сброс','secondary');
   }
-  if (b.dismissed) body+='<p>Атака отменена. Монстр уходит в сброс.</p>';
-  if (g.solo) {
-    if (!b.hp) body+=`<p class="gold">${b.quest?'Задание выполнено!':'Монстр побеждён.'}</p>`;
-    const loot = g.hero.hand.map((id,i)=>{
-      const c=adventures[id];
-      if (c.kind!=='treasure') return '';
-      const why=g.restriction(id);
-      if (!why && c.attachment) return `<h3>${c.name} · ${c.cost} славы. К чему прикрепить?</h3>`+destinations(id,`play:hand:${i}`);
-      return btn(`play:hand:${i}`,`<span class="mini ${c.art}">${artwork(c)}</span>${c.name} ${badge('star',c.cost)}`,'secondary loot-card',!!why,why);
-    }).join('');
-    if (loot) body+=`<h3>Награда · сокровища</h3><p class="muted">Нажмите на предмет или потяните его на портрет героя.</p>${loot}`;
-  }
-  return body+btn('resolve','Продолжить','primary');
+  body+='<h3>Сокровища</h3>';
+  g.hero.hand.forEach((id,i)=>{
+    const c=adventures[id];
+    if (c.kind!=='treasure' || g.restriction(id)) return;
+    if (c.attachment) body+=`<h3>${c.name} · ${c.cost} славы. К чему прикрепить?</h3>`+destinations(id,`play:hand:${i}`);
+    else body+=btn(`play:hand:${i}`,`<span class="mini ${c.art}">${artwork(c)}</span>${c.name} ${badge('star',c.cost)}`,'secondary loot-card');
+  });
+  return body+btn('resolve','Больше ничего не брать','secondary');
 }
-function fightDialog() {
+function fightDialog(inline=false) {
   const b=g.battle, p=g.defender, m=Combat.monster(b), enemy=m?m.name:g.name, name=heroes[p.id].name;
   let body=DiceFX.arena();
   if (m?.text) body+=`<p>${m.text}</p>`;
@@ -130,8 +130,8 @@ function fightDialog() {
         else if (b.private) body+='<p>Нет доступных карт ответа.</p>';
         if (b.private) { body+=btn('defend',`Передать обратно · ${g.name}`,'primary'); break; }
       } else body+=btn('defend',`Передать для ответа · ${name}`,'secondary');
-      body+=DiceFX.hint;
-      for (const i of Combat.forms(g)) body+=DiceFX.choice(`strike:${i}`,`${statNames[i]}: ${Combat.power(g,i)} против ${g.stat(p,i)}`,'primary');
+      if (!inline) body+=DiceFX.hint;
+      for (const i of Combat.forms(g)) body+=DiceFX.choice(`strike:${i}`,`${inline?'Бросить · ':''}${statNames[i]}: ${Combat.power(g,i)} против ${g.stat(p,i)}`,'primary');
       break;
     }
     case 'roll':
@@ -155,10 +155,10 @@ function fightDialog() {
       body+=btn('skip','Без вызова','primary');break;
     case 'result': body+=fightResult(b,m);break;
   }
-  return dialog(b.quest?quests[b.quest].name:'Бой',body,true);
+  return inline?body:dialog(b.quest?quests[b.quest].name:'Бой',body,true);
 }
 const views = {
-  new:setupDialog, rules:rulesDialog, journal:()=>dialog('Журнал',historyView()),
+  new:setupDialog, rules:rulesDialog,
   party:partyDialog, settings:FX.settings, pile:HandFX.pile,
   room:arg=>Dungeon.roomDialog(arg), preview:()=>Dungeon.roomDialog(), tasks:()=>dialog('Задания героя',Missions.questList()),
   quest:arg=>Missions.questDialog(arg), hero:heroDialog, gear:gearDialog, hand:arg=>cardDialog('hand',+arg),
@@ -175,7 +175,7 @@ function showDialog() {
     if (g.mapChoice) body=Dungeon.dialog(...g.mapChoice.split(':').slice(1));
     else if (g.riskChoice) body=Pack.dialog();
     else if (excess) body=dialog(heroes[excess.id].name,'<p>После потери рюкзака нужно сбросить лишние сокровища.</p>'+g.treasures(excess).map(id=>btn(`excess:${excess.id}:${id}`,adventures[id].name,'secondary')).join(''),true);
-    else if (g.battle) body=fightDialog();
+    else if (g.battle && !$('.actions.in-battle')) body=fightDialog();
   }
   if (!body && !view) { BoardFX.quest(null); modal.close(); modal.innerHTML=''; return; }
   modal.innerHTML = body || views[view](arg);
@@ -254,6 +254,7 @@ function act(action) {
     case 'resolve': g.finishBattle(a,+b); break;
     case 'duelTarget': g.duel(+a,+b); break;
   }
+  before.ended=g.settle();
   delete g.onEvent;
   save();
   render(before);
@@ -288,5 +289,9 @@ document.addEventListener('wheel',e=>{
 },{passive:false});
 document.body.style.setProperty('--board',`url(${scenery('board')})`);
 g = load();
+if (g.battle || g.riskChoice || g.phase==='draw') {
+  g.settle();
+  save();
+}
 FX.init();
 render(null);

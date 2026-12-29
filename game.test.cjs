@@ -22,6 +22,95 @@ function fixedMap(g,board) {
   g.phase='act';
 }
 
+test('a fight without loot continues to the next monster, not past the next roll',()=>{
+  const {g,dice}=game();
+  fixedMap(g,{});
+  g.hero.hand=['a42'];
+  g.deck=['a32'];
+  g.encounters=['a27','a35'];
+  g.nextEncounter();
+  dice(1,6);
+  g.strike(0);
+  const first=g.settle();
+  assert.equal(first.id,'a27');
+  assert.equal(g.hero.glory,2);
+  assert.equal(g.spent.at(-1),'a27');
+  assert.equal(g.battle.id,'a35');
+  assert.equal(g.battle.stage,'ready');
+  assert.equal(g.hero.hand.at(-1),'a32');
+});
+
+test('solo loot is optional until the last legal purchase',()=>{
+  const {g,dice}=game();
+  fixedMap(g,{});
+  g.hero.hand=['a46','a42'];
+  g.deck=['a32'];
+  g.fight('risk',g.turn,'a27');
+  dice(1,6);
+  g.strike(0);
+  g.settle();
+  assert.equal(g.battle.stage,'result');
+  assert.equal(g.hero.glory,2);
+  g.play(0);
+  g.settle();
+  assert.equal(g.battle,null);
+  assert.equal(g.hero.gear[0],'a46');
+  assert.equal(g.hero.glory,1);
+});
+
+test('a curse skips forced loss, but does not choose payment or a substitute',()=>{
+  const {g}=game(['h103','h104']);
+  const p=g.target;
+  p.gear=['a42','a41'];
+  p.attachment='a42';
+  g.riskCard('a13',p);
+  g.settle();
+  assert.equal(g.riskChoice.item,null);
+  g.riskChoice.item='a42';
+  g.settle();
+  assert.equal(g.riskChoice.item,'a42');
+  p.glory=3;
+  g.discardGear(p,'a41');
+  g.settle();
+  assert.equal(g.riskChoice.item,'a42');
+  p.glory=2;
+  g.settle();
+  assert.equal(g.riskChoice,null);
+  assert.equal(p.gear.length,0);
+  assert.equal(p.glory,2);
+});
+
+test('a mandatory monster hit still leaves risk and lair choices to the player',()=>{
+  const {g,dice}=game(['h104','h103']);
+  g.advance();
+  const p=g.target;
+  p.gear=['a42'];
+  g.fight('evil',g.targetIndex,'a45');
+  dice(6,1);
+  g.strike(0);
+  g.settle();
+  assert.equal(p.gear.length,0);
+  assert.equal(g.battle.risk,1);
+  g.battle.risk=0;
+  g.settle();
+  assert.equal(g.battle.stage,'result');
+  g.finishBattle('lair');
+  assert.equal(g.hero.lair[0].id,'a45');
+});
+
+test('an empty hand ends a hotseat draw behind the pass screen',()=>{
+  const {g}=game(['h104','h103']);
+  const p=g.hero;
+  g.phase='draw';
+  g.settle();
+  assert.equal(g.phase,'draw');
+  p.hand.length=0;
+  g.settle();
+  assert.equal(g.phase,'pass');
+  assert.notEqual(g.hero,p);
+  assert.equal(p.hand.length,5);
+});
+
 test('solo: repeat a chance quest, defeat two hunt monsters and return alive',()=>{
   const {g,dice}=game();
   const p=g.hero;

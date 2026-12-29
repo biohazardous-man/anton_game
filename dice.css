@@ -70,6 +70,17 @@ dialog:has(.versus) { overflow-x:hidden; }
   border-radius:7px;
 }
 .versus .defeated > img { filter:grayscale(1); opacity:.2; }
+.in-battle .versus img { width:56px; height:56px; }
+.in-battle .versus strong { font-size:15px; }
+.in-battle .dice-choice { padding:0 6px 0 0; }
+@media (max-width:960px) {
+  .actions.in-battle { grid-template-columns:1fr; }
+  .in-battle .versus { justify-content:center; }
+  .in-battle .versus > div { grid-template-columns:auto 1fr; text-align:left; justify-items:start; gap:3px 8px; max-width:192px; }
+  .in-battle .versus img { grid-row:1/3; width:38px; height:38px; }
+  .in-battle .versus strong { font-size:13px; }
+  .in-battle .versus > svg { margin:0; align-self:center; }
+}
 .counterattack { color:var(--gold); text-align:center; }
 .dice-score { gap:8px; padding:7px 4px; margin:12px 0 6px; }
 .dice-pair { display:grid; grid-template-columns:1fr 1fr; color:var(--cream); }
@@ -91,6 +102,9 @@ dialog:has(.versus) { overflow-x:hidden; }
   box-shadow:0 12px 38px #0008;
   border-radius:12px;
   pointer-events:none;
+}
+@media (min-width:961px) {
+  body > .dice-ending { right:var(--side); }
 }
 .dice-tray {
   display:flex;

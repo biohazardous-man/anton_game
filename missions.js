@@ -157,11 +157,17 @@ const Missions = {
   actions(g) {
     let html = '';
     for (const id in g.droppedEscorts) {
-      if (this.matches(g,id)) html += btn(`quest:${id}`,`${icon('scroll')} Подобрать жетон: ${this.quests[id].name}`,'secondary');
+      if (this.matches(g,id)) html += btn(`attempt:${id}`,`${icon('scroll')} Подобрать жетон: ${this.quests[id].name}`,'secondary');
+    }
+    for (const id of g.objectives) {
+      if (!this.matches(g,id) || this.limit(g,id)) continue;
+      const q = this.quests[id];
+      if (q.monster || q.to || id==='q68' && g.hero.glory<2) html += this.choices(g,id,true);
+      else html += btn(`quest:${id}`,`${icon('scroll')} ${q.name}`,'secondary accent');
     }
     return html;
   },
-  questList() {
+  questList(compact=false) {
     const p = g.hero;
     const rows = [...g.objectives,...Object.keys(g.droppedEscorts || {}),...p.done].map(id=>{
       const q = this.quests[id], done = p.done.includes(id), target = this.destination(g,id);
@@ -171,10 +177,11 @@ const Missions = {
       const prefix = g.droppedEscorts?.[id] ? 'Жетон: ' : p.tracking.includes(id) ? 'В пути: ' : '';
       return btn(`quest:${id}`,`<span class="mini ${q.art}">${artwork(q)}</span><span class="copy"><strong>${q.name}</strong><small>${icon(mark,13)}${prefix}${label}</small></span>${done?'<span class="stamp">Готово</span>':icon('arrow',15)}`,`quest row ${state}`);
     }).join('');
+    if (compact) return rows;
     if (g.solo) return rows + `<p class="goal ${p.done.length===3?'here':''}">${icon('flag',16)}${p.done.length===3?'Вернитесь ко входу!':'После 3 заданий вернитесь ко входу.'}</p>`;
     return rows + (g.common ? `<p class="goal">${icon('users',16)}Общее задание доступно всем.</p>` : '');
   },
-  choices(g,id) {
+  choices(g,id,quick=false) {
     const p = g.hero, q = this.quests[id], cost = this.cost(g,id) ? '1 действие' : 'бесплатно';
     if (g.droppedEscorts?.[id]) return btn(`attempt:${id}`,'Подобрать жетон · бесплатно','primary');
     if (id==='q63') {
@@ -186,13 +193,13 @@ const Missions = {
       return `<h3>Выберите жертву · ${cost}</h3>` + boons.map(key=>btn(`mission:attempt:q71:${key}`,`Сбросить «${adventures[key].name}»`,'secondary')).join('') +
         (p.skillLost ? '' : btn('mission:attempt:q71:skill',`Навсегда потерять умение «${heroes[p.id].skill}»`,'secondary'));
     }
-    if (id==='q68') return btn('attempt:q68',`Один кубик · ${cost}`,'primary') + btn('mission:attempt:q68::extra',`Два кубика · ${g.attempts?'1 действие и ':''}2 славы`,'secondary',p.glory<2);
+    if (id==='q68' && !quick) return btn('attempt:q68',`Один кубик · ${cost}`,'primary') + btn('mission:attempt:q68::extra',`Два кубика · ${g.attempts?'1 действие и ':''}2 славы`,'secondary',p.glory<2);
     if (id==='q75') return btn('attempt:q75','Применить тиранию к себе','primary');
-    let label = 'Попытаться';
+    let label = id==='q68'?'Бросить кубик':'Попытаться';
     if (q.to) label = p.tracking.includes(id) ? 'Завершить сопровождение' : 'Начать сопровождение';
     if (q.monster) label = id==='q74' && this.searching(g) ? `Искать · кубик + ${Dungeon.between(g)}` : 'Начать бой';
     if (id==='q72') label = `Потратить ${4+p.level} славы`;
-    return btn(`attempt:${id}`,`${label} · ${cost}`,'primary');
+    return btn(`attempt:${id}`,`${quick?q.name+' · ':''}${label} · ${cost}`,quick?'secondary accent':'primary');
   },
   questDialog(id) {
     const q = this.quests[id], p = g.hero, m = q.monster, done = p.done.includes(id);

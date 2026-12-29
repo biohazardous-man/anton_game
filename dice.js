@@ -20,8 +20,8 @@ const DiceFX = (() => {
   function sum(n,bonus) {
     return `<span class="dice-add">${n} ${bonus<0?'−':'+'} ${Math.abs(bonus)}</span> <b class="dice-total">= ${n+bonus}</b>`;
   }
-  function arena() {
-    const b=g.battle, p=g.defender, m=Combat.monster(b), enemy=m?m.name:g.name, name=heroes[p.id].name;
+  function arena(b=g.battle) {
+    const p=g.players[b.target], m=Combat.monster(b), enemy=m?m.name:g.name, name=heroes[p.id].name;
     const art=m?artwork(b.quest?quests[b.quest]:m):portrait(g.hero.id);
     const r=b.rolls.at(-1);
     const right=b.private || b.stage==='reply' || b.stage==='discard' || b.stage==='steal' && r.diff>0;
@@ -40,7 +40,7 @@ const DiceFX = (() => {
   }
 
   let toss;
-  modal.addEventListener('pointerdown',e=>{
+  document.addEventListener('pointerdown',e=>{
     const grip=e.target.closest('.d6-grip');
     if (!grip || !e.isPrimary || e.button!==0) return;
     const die=grip.firstElementChild, button=grip.closest('button');
@@ -51,7 +51,7 @@ const DiceFX = (() => {
       if (die.parentNode===grip) {
         if (Math.hypot(dx,dy)<5) return;
         die.classList.add('held');
-        modal.append(die);
+        (modal.open?modal:document.body).append(die);
       }
       die.style.left=move.clientX+'px';
       die.style.top=move.clientY+'px';
@@ -137,7 +137,7 @@ const DiceFX = (() => {
   function after(before) {
     if (!before) return;
     document.querySelectorAll('.dice-tray,.dice-ending').forEach(el=>el.remove());
-    const b=g.battle, prev=before.battle, r=b?.rolls.at(-1);
+    const b=before.ended || g.battle, prev=before.battle, r=b?.rolls.at(-1);
     const enter=b && (!prev || before.cmd==='resolve' || b.target!==prev.target);
     const fresh=r && b.rolls.length>(prev?.count||0);
     const reroll=before.cmd==='reroll' && before.rolls.length;
@@ -151,10 +151,11 @@ const DiceFX = (() => {
         tumble(tray,-1,rolled?740:0);
       }
     }
-    if (!b) return;
-    let scene=modal;
-    // The victory screen and forced choices replace the battle dialog immediately.
-    if (!modal.querySelector('.versus') && FX.speed && (enter || rolled || hit)) scene=overlay('dice-ending',arena(),rolled?2000:1300);
+    if (!b || before.ended && !rolled && !hit) return;
+    let scene=$('.actions.in-battle') || modal;
+    if ((before.ended || !scene.querySelector('.versus')) && FX.speed && (enter || rolled || hit)) {
+      scene=overlay('dice-ending',arena(b),rolled?2000:1300);
+    }
     const actors=scene.querySelectorAll('.versus > div');
     const delay=rolled?940:0;
     if (hit) impact(actors,r,delay);
@@ -170,7 +171,7 @@ const DiceFX = (() => {
       });
     }
     const monster=Combat.monster(b);
-    const losses=[monster?(enter?0:prev.hp-b.hp):before.hp-g.hero.hp,before.players[b.target].hp-g.defender.hp];
+    const losses=[monster?(enter?0:prev.hp-b.hp):before.hp-g.hero.hp,before.players[b.target].hp-g.players[b.target].hp];
     losses.forEach((n,i)=>{ if (n>0) wound(actors[i],n,delay+120,i===0 && monster && !b.hp); });
     if (b.stage==='reply' || before.cmd==='defend' || before.cmd==='respond') {
       const right=b.private || b.stage==='reply';
