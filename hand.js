@@ -10,10 +10,9 @@ const HandFX = (() => {
     const normal = discard ? g.discard : g.deck, risk = discard ? g.spent : g.danger;
     const top = discard && (normal.at(-1) || risk.at(-1));
     const art = top ? `<span class="pile-top ${adventures[top].art}">${artwork(adventures[top])}</span>` : back();
-    const counts = g.solo ? `${badge('star',normal.length)} ${badge('skull',risk.length)}` : normal.length;
-    const html = `${art}<span>${discard && discarding()?'Сброс':''}<b>${counts}</b></span>`;
+    const html = art+(discard && discarding()?'Сброс':'');
     const cls = `hand-pile${normal.length || risk.length?'':' empty'}`;
-    const label = `${discard?'Сброс':'Колода'}: ${g.solo?`слава ${normal.length}, риск ${risk.length}`:normal.length}`;
+    const label = discard?'Сброс':'Колода';
     return discard ? btn('pile',html,`${cls} pile-discard${discarding()?' accepts':''}`,false,label) : `<div class="${cls} pile-deck" role="img" aria-label="${label}" data-tip="${label}">${html}</div>`;
   }
   function pile() {
@@ -22,7 +21,7 @@ const HandFX = (() => {
         const c = adventures[id];
         return `<div class="row quest"><span class="mini ${c.art}">${artwork(c)}</span><span class="copy"><strong>${c.name}</strong>${cardCaption(id)}</span></div>`;
       }).join('');
-      return `<h3>${title} · ${ids.length}</h3>${rows || '<p>Пока пусто.</p>'}`;
+      return `<h3>${title}</h3>${rows || '<p>Пока пусто.</p>'}`;
     }
     return dialog('Сброс · последние карты',list(g.discard,g.solo?'Слава':'Приключения')+(g.solo?list(g.spent,'Риск'):''));
   }
@@ -35,30 +34,51 @@ const HandFX = (() => {
     }
     return {limit:limit || (g.choices(id)?.length===0?'Нет доступной цели.':''),target:g.target};
   }
+  function spread(i,count) {
+    const x = (2*i+1-count)/Math.max(count-1,4);
+    return `--fan-angle:${x*3}deg;--fan-drop:${x*x*4-2}px`;
+  }
+  function face(c,mark) {
+    return `<span class="drawing ${c.art}">${artwork(c)}</span>${mark}<strong>${c.name}</strong>`;
+  }
   function card(id,i,ids) {
     const c = adventures[id], risk = isRisk(id), {limit,target} = option(id,i);
-    const x = (2*i+1-ids.length)/Math.max(ids.length-1,4);
     const drop = discarding(), price = g.price(id,target);
     const tag = limit || (drop?'Можно сбросить':'Можно сыграть');
     const choose = !limit && !drop && (g.choices(id) || risk && (target!==g.target || g.phase!=='evil' && g.rivals.length>1));
     const action = drop?`finish:hand:${i}`:choose?`hand:${i}`:`play:hand:${i}`;
     const label = drop?'Сбросить':choose?'Цель…':'Сыграть';
-    return `<div class="card ${c.art} ${risk?'danger':''} ${limit?'unavailable':'playable'}" data-id="${id}" data-index="${i}" style="--fan-angle:${x*3}deg;--fan-drop:${x*x*4-2}px">
-      <span class="drawing ${c.art}">${artwork(c)}</span>${badge(risk?'skull':'star',price)}<strong>${c.name}</strong>
+    return `<div class="card ${c.art} ${risk?'danger':''} ${limit?'unavailable':'playable'}" data-id="${id}" data-index="${i}" style="${spread(i,ids.length)}">
+      ${face(c,badge(risk?'skull':'star',price))}
       ${btn(`hand:${i}`,'','card-info',false,`${c.name}: ${effect(c)}. ${tag}`)}
       ${limit?'':btn(action,label,'quick',false,drop?`Сбросить «${c.name}» и закончить ход`:`${label} · ${c.name} · ${price} ${risk?'риска':'славы'}`)}
     </div>`;
   }
+  function inventory(p) {
+    const count=p.gear.length+p.lair.length+p.curses.length;
+    let cards='', index=0;
+    function item(action,id,mark='') {
+      const c=adventures[id];
+      if (c.charges) mark=`<span class="badge">${p.charges[id]}</span>`;
+      cards+=`<button type="button" class="card kit-item ${c.art}" data-act="${action}" data-id="${id}"
+        style="${spread(index++,count)}" ${g.battle?'disabled':''}>${face(c,mark)}</button>`;
+    }
+    p.gear.forEach((id,i)=>item(`gearcard:${i}`,id));
+    p.lair.forEach((m,i)=>item(`laircard:${i}`,m.id,badge('heart',m.hp)));
+    p.curses.forEach((id,i)=>item(`curse:${i}`,id));
+    const protect=`<button type="button" class="protect" data-act="protect" aria-pressed="${!p.noProtection}"
+      aria-label="Автозащита" data-tip="Автозащита: ${p.noProtection?'выкл.':'вкл.'}" ${g.battle?'disabled':''}>${icon('shield',19)}</button>`;
+    return `<section class="inventory" aria-label="Инвентарь">
+      <div class="kit-head">${stats(p)}${protect}</div>
+      <div class="racks">${cards}</div></section>`;
+  }
   function view() {
     hide();
-    const p = g.hero, ids = p.hand;
-    return `<div class="hand"><div class="hand-head">${marker(false)}
-      <div class="divider">
-        <span class="hand-size" role="img" aria-label="Карт в руке: ${ids.length}">${icon('cards',17)}<b>${ids.length}</b></span>
-        ${stats(p)}
-        ${btn('gear',`${icon('bag',20)}${p.gear.length}`,'inventory',!!g.battle,`Инвентарь: ${p.gear.length}`)}
-      </div>${marker(true)}</div>
-      <div class="fan">${hidden()?'<p>Карты в руке скрыты</p>':ids.map(card).join('') || '<p>На руке нет карт.</p>'}</div></div>`;
+    const ids=g.hero.hand;
+    return `<div class="hand"><div class="hand-cards">
+      <div class="hand-head">${marker(false)}${marker(true)}</div>
+      <div class="fan">${hidden()?'<p>Карты в руке скрыты</p>':ids.map(card).join('') || '<p>На руке нет карт.</p>'}</div>
+      </div>${inventory(g.hero)}</div>`;
   }
 
   function changes(id,target) {
@@ -111,7 +131,8 @@ const HandFX = (() => {
     hide();
     const id = quest ? el.dataset.act.split(':')[1] : el.dataset.id;
     const c = quest ? quests[id] : adventures[id], monster = c.monster || c;
-    const {subtitle,body} = quest ? questPreview(id,c) : handPreview(id,c,+el.dataset.index);
+    const {subtitle,body} = quest ? questPreview(id,c) : el.matches('.kit-item') ?
+      {subtitle:c.slot || kinds[c.kind],body:`<p>${c.text}</p>`} : handPreview(id,c,+el.dataset.index);
     active = el;
     active.classList.add('inspected');
     look = document.createElement('div');
@@ -132,7 +153,7 @@ const HandFX = (() => {
   }
   document.addEventListener('pointermove',e=>{
     if (e.pointerType!=='mouse' || e.buttons) return;
-    const el = e.target.closest(`.fan > .card,${questButton}`);
+    const el = e.target.closest(`.hand .card,${questButton}`);
     if (!el) return;
     inspect(el);
     if (active!==el || !FX.speed || !el.classList.contains('card')) return;
@@ -142,7 +163,7 @@ const HandFX = (() => {
   });
   document.addEventListener('pointerout',e=>{ if (active && e.pointerType==='mouse' && !active.contains(e.relatedTarget)) hide(); });
   document.addEventListener('focusin',e=>{
-    if (e.target.matches(`${questButton}:focus-visible`)) inspect(e.target);
+    if (e.target.matches(`${questButton}:focus-visible,.kit-item:focus-visible`)) inspect(e.target);
     else if (e.target.matches('.fan .card button:focus-visible')) inspect(e.target.closest('.card'));
   });
   document.addEventListener('focusout',e=>{ if (active?.contains(e.target)) hide(); });
@@ -236,7 +257,7 @@ const HandFX = (() => {
     }
     const mid = [innerWidth/2,innerHeight*.44];
     if (played) {
-      const c = adventures[played], to = discarded ? discard : center(g.battle?$('.versus'):$('.inventory'));
+      const c = adventures[played], to = discarded ? discard : center(g.battle?$('.versus'):$(`.kit-item[data-id="${played}"]`) || $('.inventory'));
       const face = hidden() ? back() : `<span class="played-face ${c.art}"><span class="drawing">${artwork(c)}</span><strong>${c.name}</strong></span>`;
       flight(face,[{transform:atPoint(before.playFrom || deck,.8,-7)},
         {transform:atPoint(mid,1.24),offset:.38},{transform:atPoint(mid,1.24),offset:.64},

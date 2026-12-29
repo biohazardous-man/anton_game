@@ -58,6 +58,7 @@ function destinations(id,action) {
 function cardDialog(zone,index) {
   const lair = zone==='lair', p = g.hero, card = p[zone][index], id = lair ? card.id : card;
   const c = adventures[id];
+  if (zone==='curses') return dialog(c.name,`${illustration(c)}<p>${c.text}</p>${cardCaption(id)}`);
   const price = zone==='gear'?c.cost:g.price(id);
   let body = `${illustration(c)}<h3>${kinds[c.kind]}${c.slot || c.subtype?' · '+(c.slot || c.subtype):''} · ${badge(isRisk(id)?'skull':'star',price)}</h3><p>${c.text}</p>`;
   if (c.stats) body+=`<p>${c.stats.map((n,i)=>`${statNames[i]}: ${n}`).join(' · ')} · Здоровье: ${lair?card.hp:c.hp}</p>`;
@@ -81,18 +82,6 @@ function cardDialog(zone,index) {
   }
   if (zone==='hand' && p.hand.length>1) body+=`<div class="order">${btn(`sort:${index}:${index-1}`,'← Левее','',!index)}${btn(`sort:${index}:${index+1}`,'Правее →','',index===p.hand.length-1)}</div>`;
   return dialog(c.name,body+cardCaption(id));
-}
-function itemRow(zone,idx) {
-  const item = g.hero[zone][idx], c = adventures[zone==='lair'?item.id:item];
-  return btn(`${zone}card:${idx}`,`<span class="mini ${c.art}">${artwork(c)}</span><strong>${c.name}</strong>${zone==='lair'?badge('heart',item.hp):c.charges?`${g.hero.charges[item]}/${c.charges}`:''}${icon('arrow',15)}`,'row quest');
-}
-function gearDialog() {
-  const p = g.hero, h = heroes[p.id], n = p.gear.filter(id=>adventures[id].kind==='boon').length;
-  return dialog('Инвентарь',`${stats(p)}<p>Преимущества: ${n}/${h.boons} · Сокровища: ${g.treasures(p).length}/${g.capacity(p)}</p>
-    ${p.gear.map((_,i)=>itemRow('gear',i)).join('')}
-    ${p.curses.map(id=>`<h3>${adventures[id].name}</h3><p>${adventures[id].text}</p>${cardCaption(id)}`).join('')}
-    ${btn('protect',`Автозащита: ${p.noProtection?'выкл.':'вкл.'}`,'secondary')}
-    ${g.solo?'':`<h3>Логово · ${p.lair.length}/3</h3>${p.lair.map((_,i)=>itemRow('lair',i)).join('')}`}`);
 }
 function attackButtons(action) {
   return `<div class="attack">${[0,1].map(i=>btn(`${action}:${i}`,icon(statIcons[i])+statNames[i],'secondary')).join('')}</div>`;
@@ -168,8 +157,9 @@ const views = {
   new:setupDialog, rules:rulesDialog, tutorial:Tutorial.menu,
   party:partyDialog, settings:FX.settings, pile:HandFX.pile,
   room:arg=>Dungeon.roomDialog(arg), preview:()=>Dungeon.roomDialog(), tasks:()=>dialog('Задания героя',Missions.questList()),
-  quest:arg=>Missions.questDialog(arg), hero:heroDialog, gear:gearDialog, hand:arg=>cardDialog('hand',+arg),
-  gearcard:arg=>cardDialog('gear',+arg), laircard:arg=>cardDialog('lair',+arg), duel:duelDialog,
+  quest:arg=>Missions.questDialog(arg), hero:heroDialog, hand:arg=>cardDialog('hand',+arg),
+  gearcard:arg=>cardDialog('gear',+arg), laircard:arg=>cardDialog('lair',+arg),
+  curse:arg=>cardDialog('curses',+arg), duel:duelDialog,
   mapAction:()=>Dungeon.dialog(...panel.split(':').slice(1))
 };
 function showDialog(before) {
@@ -257,7 +247,7 @@ function playAction(parts) {
     case 'play': g.play(+b,a==='lair',c,parts[4]===undefined?g.targetIndex:+parts[4]); break;
     case 'sort': g.sortHand(+a,+b); break;
     case 'teleport': g.teleport(a); break;
-    case 'protect': g.hero.noProtection=!g.hero.noProtection; panel='gear'; break;
+    case 'protect': g.hero.noProtection=!g.hero.noProtection; break;
     case 'rerollCheck': g.hero.reroll=g.hero.reroll===a?null:a; break;
     case 'skill': g.skill(); break;
     case 'attempt': g.attempt(a); break;

@@ -67,7 +67,7 @@ function dashboard() {
   return `<section class="profile">
     ${btn('hero',`${portrait(p.id)}<span class="copy"><strong>${h.name}</strong>
       ${hearts(p.hp,h.hp)}
-      <span class="resources">${points('bolt','Действия',g.ap)}${points('star','Слава',p.glory)}
+      <span class="resources">${points('star','Слава',p.glory)}${points('bolt','Действия',g.ap)}
         ${g.solo?'':`<span aria-label="Риск: ${p.risk}" data-tip="Риск: ${p.risk}">${icon('skull',17)}<b>${p.risk}</b></span>`}
       </span></span>`,'identity row',false,label)}
     ${btn('tasks',icon('scroll'),'task-list',false,'Задания')}
@@ -157,7 +157,7 @@ function actions() {
   if (g.phase==='place') return `${btn('preview',tileContent(g.nextTile),'tile preview')}
     ${btn('random',`${icon('dice',19)} Разместить случайно`,'primary')}`;
   if (g.phase==='evil') return `${heading('skull','Злодеяния')}${targetList()}
-    ${p.lair.length ? btn('gear',`Логово · ${p.lair.length}`,'secondary'):''}${btn('advance',(g.tiles.length?'К локациям ':'К подвигам ')+icon('arrow'),'primary')}`;
+    ${btn('advance',(g.tiles.length?'К локациям ':'К подвигам ')+icon('arrow'),'primary')}`;
   if (g.phase==='act') {
     const fights = g.board[p.pos] !== entrance && g.rivals.some(r=>r.pos===p.pos);
     const h = heroes[p.id];
@@ -170,7 +170,7 @@ function actions() {
       ${btn('advance','Закончить подвиги '+icon('arrow',16),'primary')}`;
   }
   if (g.solo) return btn('finish:draw','Взять карту славы','primary')+btn('finish','Не брать карту','secondary');
-  return `${heading('cards','Сбросьте одну карту')}${p.lair.length || g.treasures(p).length?btn('gear','Выбрать из инвентаря','secondary'):''}`;
+  return heading('cards','Сбросьте одну карту');
 }
 function renderTable(preview=false) {
   const table = $('#table');
@@ -181,11 +181,21 @@ function renderTable(preview=false) {
       ${pass?btn('advance','Начать ход','primary')+tools():results()+btn('new','Новая игра','primary')}</section>`;
   } else {
     const roll = g.battle && (preview || g.solo && g.battle.stage==='ready' && !Combat.responses(g).length);
+    const previous=$('.racks'), left=previous?.scrollLeft;
     table.innerHTML = `<div class="center">${mapView()}${hand()}</div>
       <aside class="rail">${dashboard()}<section class="actions${roll?' in-battle':''}">${roll?fightDialog(true):actions()}
         ${firstVisit && !preview?btn('tutorial:table',`${icon('book',16)} Как играть? Учебный поход`,'learn-link'):''}</section>
         <section class="tasks">${Missions.questList(!preview)}</section>${tools()}</aside>`;
     if (preview && $('.actions [data-act="resolve:lair"]')) $('.actions .versus > div:first-child').classList.add('movable-monster');
+    const racks=$('.racks');
+    if (racks.scrollWidth>racks.clientWidth) {
+      racks.scrollLeft=left || 0;
+      for (const item of racks.querySelectorAll('.kit-item')) {
+        if (previous?.querySelector(`[data-id="${item.dataset.id}"]`)) continue;
+        racks.scrollLeft=item.offsetLeft-(racks.clientWidth-item.offsetWidth)/2;
+        break;
+      }
+    }
     positionMap();
   }
 }

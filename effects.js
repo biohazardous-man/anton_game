@@ -151,19 +151,37 @@ const FX = (()=>{
     BoardFX.capture(old);
     return old;
   }
-  function mote(from,to,id,n) {
-    if (!from || !to || !prefs.speed) return;
-    const start=from.getBoundingClientRect(), end=to.getBoundingClientRect();
-    const el=document.createElement('span');
-    el.className='reward-mote';
-    el.innerHTML=icon(id,20)+'+'+n;
-    el.style.left=end.left+'px'; el.style.top=end.top+'px';
-    document.body.append(el);
-    const x=start.left+start.width/2-end.left,y=start.top+start.height/2-end.top;
-    const anim=animate(el,[{transform:`translate(${x}px,${y}px) scale(.5)`,opacity:0},
-      {transform:`translate(${x}px,${y-32}px) scale(1.2)`,opacity:1,offset:.3},
-      {transform:'none',opacity:1,offset:.88},{transform:'scale(.7)',opacity:0}],750);
-    anim.oncancel=anim.onfinish=()=>el.remove();
+  function animatePoints(id,from,to,delay=0,source) {
+    if (!prefs.speed || from===to) return;
+    const icons=document.querySelectorAll(`.resources .${id}`);
+    if (!icons.length) return;
+    const gain=to>from, n=Math.abs(to-from), start=source?.getBoundingClientRect();
+    const stagger=Math.min(90,360/n);
+    for (let i=0;i<n;i++) {
+      const point=icons[Math.min(icons.length-1,from+i)];
+      const rect=point.getBoundingClientRect();
+      const offset=gain?0:Math.min(from,10)-i-icons.length;
+      const x=rect.left+rect.width*(.5+Math.max(0,offset)), y=rect.top+rect.height/2;
+      const spread=(i-(n-1)/2)*Math.min(24,128/n);
+      const dx=start?start.left+start.width/2-x:spread-32, dy=start?start.top+start.height/2-y:58;
+      const mote=point.cloneNode(true);
+      mote.classList.add('reward-mote');
+      mote.style.left=x+'px';
+      mote.style.top=y+'px';
+      document.body.append(mote);
+      const at=delay+i*stagger;
+      const flight=animate(mote,gain?[
+        {opacity:0,translate:`${dx}px ${dy}px`,scale:.5},
+        {opacity:1,translate:`${dx*.7+spread}px ${dy*.7-26}px`,scale:1.6,offset:.3},
+        {opacity:1,translate:'-50% -50%',scale:1}
+      ]:[
+        {opacity:1,translate:'-50% -50%',scale:1.2},
+        {opacity:1,translate:`${spread*.4}px -16px`,scale:1.6,offset:.32},
+        {opacity:0,translate:`${spread-24}px 42px`,rotate:'-55deg',scale:.35}
+      ],gain?520:430,at);
+      flight.onfinish=flight.oncancel=()=>mote.remove();
+      if (gain && from+i<icons.length) animate(point,[{opacity:0},{opacity:1,scale:1.5},{opacity:1,scale:1}],230,at+460);
+    }
   }
   function signal(html) {
     const host=modal.open?modal:document.body;
@@ -190,7 +208,7 @@ const FX = (()=>{
     if (old.cmd==='target') animate($('.targets .chosen'),[{scale:.965},{scale:1}],160);
     if (old.hero!==g.hero.id) return;
     if (old.gearCount!==g.hero.gear.length) {
-      animate($('.inventory'),[{scale:1},{scale:1.18,borderColor:'var(--gold)'},{scale:1}],340);
+      animate($('.inventory'),[{boxShadow:'inset 0 0 24px #efc57955'},{boxShadow:'none'}],460);
     }
     document.querySelectorAll('.hand .stats b').forEach((el,i)=>{
       if (+el.textContent!==old.stats[i]) counter(el,old.stats[i]);
@@ -198,16 +216,12 @@ const FX = (()=>{
   }
   function feedback(old,impact=0) {
     const p=g.hero;
-    if (prefs.speed) for (const [id,from,to] of [['bolt',old.ap,g.ap],['star',old.glory,p.glory],['skull',old.risk,p.risk]]) {
-      if (to===from) continue;
-      const target=$(`.resources .${id}:last-of-type`);
-      if (!target) continue;
-      const collect=to>from && id!=='bolt' && old.pos!==p.pos;
-      const delay=collect?535:id==='bolt'?0:impact;
-      if (collect) mote($('.tile.current'),target,id,to-from);
-      else delta(target.parentElement,to-from,delay);
-      if (id==='skull') counter(target.nextElementSibling,from,delay);
-      animate(target,[{scale:1},{scale:1.32,filter:'brightness(1.65)'},{scale:1}],380,delay);
+    animatePoints('bolt',old.ap,g.ap);
+    animatePoints('star',old.glory,p.glory,impact,old.pos!==p.pos && p.glory>old.glory ? $('.tile.current') : null);
+    if (prefs.speed && old.risk!==p.risk && !g.solo) {
+      const target=$('.resources .skull');
+      delta(target.parentElement,p.risk-old.risk,impact);
+      counter(target.nextElementSibling,old.risk,impact);
     }
     if (p.hp!==old.hp) {
       const healed=p.hp>old.hp, delay=healed?0:impact;
@@ -255,7 +269,7 @@ const FX = (()=>{
       animate($('.scoreboard'),[{opacity:0,translate:'0 20px'},{opacity:1,translate:'0 0'}],450);
     } else if (old.hero===g.hero.id && old.phase!=='pass') feedback(old,impact);
   }
-  return {get speed(){return prefs.speed;},init,animate,openPopup,dismissPopup,animateHearts,settings,change,capture,after};
+  return {get speed(){return prefs.speed;},init,animate,openPopup,dismissPopup,animateHearts,animatePoints,settings,change,capture,after};
 })();
 
 function partyBar() {

@@ -58,11 +58,13 @@ const TableDrag=(()=>{
         add(tile,tile.dataset.act,BoardFX.route(pos),g.canMove(pos)?'':d.message);
       }
     } else if (d.kind==='loot') {
-      d.message='Перетащите предмет на портрет героя.';
+      d.message=modal.open?'Перетащите предмет на портрет героя.':'Перетащите предмет в инвентарь или на портрет героя.';
       add(d.source.closest('.actions,dialog').querySelector('.versus > div:last-child'),d.source.dataset.act,'Надеть предмет');
+      if (!modal.open) add($('.inventory'),d.source.dataset.act,'Надеть предмет');
     } else if (d.kind==='monster') {
       d.message='Выберите, куда отправить монстра.';
       for (const el of d.source.closest('.actions,dialog').querySelectorAll('[data-act^="resolve"]')) add(el,el.dataset.act,el.textContent);
+      if (!modal.open && $('.actions [data-act="resolve:lair"]')) add($('.inventory'),'resolve:lair','В логово');
     } else {
       const i=+d.source.dataset.index, id=g.hero.hand[i], c=adventures[id];
       const play=`play:hand:${i}`;
@@ -183,10 +185,12 @@ const TableDrag=(()=>{
       if (!d.source.isConnected) return cancel();
       d.started=moved=true;
       d.source.setPointerCapture(e.pointerId);
-      if (d.kind==='card' && !d.held && e.pointerType==='touch' && Math.abs(dx)>Math.abs(dy)*3 && d.source.parentElement.scrollWidth>d.source.parentElement.clientWidth) d.kind='swipe';
+      if (d.kind==='card' && !d.held && e.pointerType==='touch' && Math.abs(dx)>Math.abs(dy)*3 &&
+          d.source.parentElement.scrollWidth>d.source.parentElement.clientWidth && !d.source.querySelector('.lesson-target')) d.kind='swipe';
       if (d.kind!=='pan' && d.kind!=='swipe') {
         start(d);
-        frame=requestAnimationFrame(autoScroll);
+        // The tutorial already brings both ends of the drag into view.
+        if (!Tutorial.active) frame=requestAnimationFrame(autoScroll);
       }
     }
     if (d.kind==='pan') {

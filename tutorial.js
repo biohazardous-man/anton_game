@@ -11,17 +11,16 @@ const Tutorial = (() => {
       {cmd:'place:0,-2',text:'Первая локация хода бесплатна. Перетащите мост на подсвеченный плюс над Коридором или нажмите на плюс.'}
     ]},
     {name:'Шорох в коридоре',icon:'map',topic:'Движение, слава и риск',steps:[
-      {cmd:'move:0,-1',dice:[1,5],text:'Теперь — подвиги. До моста два шага. Перетащите фишку из Преддверия в Коридор или нажмите на Коридор. Переход стоит одну молнию.'},
+      {cmd:'move:0,-1',dice:[1,5],text:'Под сердцами два ряда: звёзды — слава, молнии — действия. Потратьте одну молнию: перетащите фишку в Коридор или нажмите на него.'},
       {open:'room:0,-1',text:'За первый вход в Коридор в этом ходу вы получили звезду. Теперь у вас 2 славы. Ею платят за карты и умения. Нажмите на Коридор под фишкой.'},
       {cmd:'close',text:'Череп показывает риск 2. В соло игра бросает два кубика. Каждый результат не выше риска вызывает встречу. Выпали 1 и 5 — из темноты вышел один зомби. Закройте окно крестиком.'}
     ]},
     {name:'Второй удар',icon:'sword',topic:'Бросок, контратака и сокровища',steps:[
       {cmd:'strike:0',dice:[4,2],text:'Сначала срабатывают проклятья и ловушки, затем атакуют монстры. Зомби прибавит к кубику 2 за бой, вы — 1. Бросьте кубик в сторону бойцов или нажмите на бросок.'},
       {cmd:['strike:0','strike:1'],dice:[2,5],text:'Зомби выиграл 6:3. Тейнин потеряла сердце. При ничьей оба целы. Потратьте последнюю молнию на контратаку: нажмите «Бой» или «Магия». Выбранную характеристику применят оба.'},
-      {cmd:play('a50'),text:()=>`${g.battle.rolls.at(-1).stat===1?'Магия: 5 против 2.':'Бой: 6 против 4.'} За рану зомби вы получили 1 славу, за победу — карту. В соло сокровища надевают после боя. Перетащите Пояс силы на Тейнин или нажмите на пояс. Цена — 2 славы.`},
-      {open:'gear',text:'Пояс поднял бой с 1 до 2. Над картами видны ваши бой, магия и скорость. Нажмите на рюкзак справа от них.'},
-      {open:'gearcard:0',text:'Пояс занял одно из трёх мест. Здесь можно настроить и автозащиту от ран. Нажмите на Пояс силы.'},
-      {cmd:'close',text:'Пока Тейнин носит пояс, у неё +1 к бою. Это пригодится в святилище. Закройте карточку крестиком.'},
+      {cmd:play('a50'),text:()=>`${g.battle.rolls.at(-1).stat===1?'Магия 5:2':'Бой 6:4'}! Награда — звезда и карта. Перетащите пояс в инвентарь или нажмите на него. Цена — 2 славы.`},
+      {open:'gearcard:0',text:'В соло сокровища надевают после боя. Над картами инвентаря видны бой, магия и скорость. Бой вырос с 1 до 2. Нажмите на Пояс силы.'},
+      {cmd:'close',text:'Пояс занимает одно из трёх мест для сокровищ. Щит рядом с характеристиками включает и выключает автозащиту от ран. Закройте карточку крестиком.'},
       {cmd:'advance',text:'Одна молния ушла на шаг, другая — на контратаку. Нажмите «Закончить подвиги». В своей партии можно закончить их и раньше.'},
       {cmd:'finish:draw',text:'В конце хода в соло можно взять карту славы или отказаться. Сбрасывать ничего не нужно. Нажмите «Взять карту славы».'}
     ]},
@@ -55,7 +54,7 @@ const Tutorial = (() => {
       {cmd:['move:0,-2','mapAction:pay:0,-2'],dice:paid=>paid?[6]:[1,6],text:'Теперь у Тейнин 4 скорости. Нажмите «Проверить скорость» для проверки 5+ или заплатите 3 славы за проход.'},
       {cmd:'move:0,-1',dice:[4,6],text:paid=>`${paid?'Вы отдали 3 славы. Можно было сэкономить: даже 1 + 4 достаточно.':'Даже единицы хватило: 1 + 4 = 5. Вы сэкономили 3 славы!'} Перейдите в Коридор. Он снова даст славу, ведь начался новый ход.`},
       {cmd:'move:0,0',dice:[6],text:'Одна молния до выхода. Нажмите на Преддверие гробницы, где вы нашли башмачок.'},
-      {cmd:play('a23'),text:'В соло у входа можно готовить постоянные преимущества. Нажмите «Сыграть» под «Высокой точностью» или перетащите её на портрет Тейнин. Получите +1 к бою за 2 славы.'},
+      {cmd:play('a23'),text:'В соло у входа можно готовить постоянные преимущества. Перетащите «Высокую точность» в инвентарь справа или нажмите «Сыграть». Получите +1 к бою за 2 славы.'},
       {cmd:'skill',text:'Бесплатная попытка ушла на начало сопровождения. Молний больше нет. Нажмите «Ускорение»: раз в ход Тейнин может обменять 2 славы на одно действие.'},
       {cmd:'attempt:q62',text:'Теперь у вас есть последнее действие. Нажмите «Завершить сопровождение», чтобы вернуть девушку домой.'},
       {target:'.score.victor',text:'Девушка узнаёт башмачок. Три задания, и вы у входа. Победа! В своей партии повторяйте: локация → подвиги → добор. Если выполните третье задание вдали от входа, останется вернуться.',next:'Попробовать хотсит',finish:true}
@@ -71,7 +70,7 @@ const Tutorial = (() => {
       {cmd:'strike:0',dice:[5,2],text:'Теперь вы бросаете за монстра. Потяните кубик или нажмите на бросок, чтобы атаковать Крона.'},
       {cmd:'award:1',text:'Зомби выиграл 7:3. Крон теряет сердце. За каждую рану от вашего монстра можно дать 1 риск сопернику. Нажмите на имя Крона.'},
       {cmd:'resolve:lair',text:'Зомби выжил. Перетащите его в логово или нажмите «В логово», чтобы снова напасть в другой ход. В логове помещаются три монстра.'},
-      {cmd:'advance',text:'Злодеяния можно пропустить. После них ход знакомый: открыть комнату, затем совершить подвиги. Нажмите «К локациям».'},
+      {cmd:'advance',text:'Зомби теперь в логове. Его карта видна в инвентаре справа. В следующий ход нажмите на неё, чтобы напасть снова. Сейчас нажмите «К локациям».'},
       {cmd:'place:0,-2',text:'Подземелье общее. Поставьте мост на плюс над Коридором.'},
       {cmd:'move:0,-1',text:'Шагните из Преддверия в Коридор. В хотсите вместо случайной встречи вы получите риск локации.'},
       {cmd:'advance',text:'Теперь у вас 3 риска. Крон сможет сыграть против вас более дорогую карту. Нажмите «Закончить подвиги», чтобы сохранить одну молнию для контратаки в чужой ход.'},
@@ -136,7 +135,7 @@ const Tutorial = (() => {
       resetView();
     }
     const animate=choice!==undefined && at===tour.at+1;
-    const actor=g.hero, hp=actor.hp;
+    const actor=g.hero, hp=actor.hp, glory=actor.glory, ap=g.ap, pos=actor.pos;
     let before, tray='';
     while (tour.at<at) {
       const i=tour.at++, step=story[i], selected=tour.choices[i]??0;
@@ -162,20 +161,24 @@ const Tutorial = (() => {
     }
     if (redraw) renderTable(true);
     const delay=before?DiceFX.after(before):0;
-    if (animate && actor===g.hero && hp!==actor.hp) FX.animateHearts($('.identity .life'),hp,actor.hp,delay);
     tour.tray=tray;
     tour.peek=false;
     show(resolve(story[at-1]?.open) || '');
+    if (animate && actor===g.hero) {
+      if (hp!==actor.hp) FX.animateHearts($('.identity .life'),hp,actor.hp,delay);
+      FX.animatePoints('bolt',ap,g.ap);
+      FX.animatePoints('star',glory,actor.glory,delay,pos!==actor.pos && actor.glory>glory ? $('.tile.current') : null);
+    }
   }
   function dragPair(button) {
     if (button.matches('.slot')) return [$('.actions .preview'),button];
     if (button.matches('.tile.walk[data-act^="move:"]')) return [$(`.current .pawns [data-player="${g.turn}"]`),button];
-    if (button.matches('.loot-card')) return [button,$('.actions .versus > div:last-child')];
+    if (button.matches('.loot-card')) return [button,$('.racks')];
     if (button.matches('.dice-choice')) return [button,$('.actions .versus')];
     if (button.matches('[data-act="resolve:lair"]')) return [$('.movable-monster'),button];
     if (button.matches('.quick')) {
       const card=button.closest('.card');
-      const to=button.dataset.act.startsWith('finish:')?'.pile-discard':isRisk(card.dataset.id)?'.targets .chosen':'.identity';
+      const to=button.dataset.act.startsWith('finish:')?'.pile-discard':isRisk(card.dataset.id)?'.targets .chosen':'.racks';
       return [card,$(to)];
     }
   }
@@ -220,9 +223,7 @@ const Tutorial = (() => {
       return root.querySelector('.actions '+selector) || root.querySelector(selector);
     });
     for (const el of tour.targets) el.classList.add('lesson-target');
-    tour.pair?.[1].classList.remove('lesson-drop');
     tour.pair=!view && tour.commands.length===1 ? dragPair(tour.targets[0]) : null;
-    tour.pair?.[1].classList.add('lesson-drop');
     if (view) {
       // Keep both choices beside the instruction, even above a tall illustration.
       coach.after(...tour.targets.filter(el=>el.matches('#modal > .primary,#modal > .secondary')));
@@ -266,7 +267,10 @@ const Tutorial = (() => {
     const edge=r=>.5/Math.max(Math.abs(dx)/(r.right-r.left),Math.abs(dy)/(r.bottom-r.top));
     const start=edge(a), end=1-edge(b);
     let path=`M${x+dx*start} ${y+dy*start} L${x+dx*end} ${y+dy*end}`;
-    if ((end-start)*Math.abs(dy)<20 && Math.abs(dx)<Math.abs(dy) && Math.max(a.right,b.right)+40<innerWidth) {
+    if (Math.abs(dx)>=Math.abs(dy) && (end-start)*Math.abs(dx)<40) {
+      const bend=Math.min(a.top,b.top)-44;
+      path=`M${x} ${a.top} C${x} ${bend} ${x+dx} ${bend} ${x+dx} ${b.top}`;
+    } else if ((end-start)*Math.abs(dy)<20 && Math.abs(dx)<Math.abs(dy) && Math.max(a.right,b.right)+40<innerWidth) {
       // A straight arrow would disappear between adjacent rooms.
       const bend=Math.max(a.right,b.right)+40;
       path=`M${a.right} ${y} C${bend} ${y} ${bend} ${y+dy} ${b.right} ${y+dy}`;
@@ -322,7 +326,7 @@ const Tutorial = (() => {
     note.scrollIntoView({block:'nearest'});
   }
   function start(origin,chapter) {
-    tour={origin,live:g,choices:[],camera:{...camera},x:scrollX,y:scrollY,hand:$('.fan')?.scrollLeft,rail:$('.rail')?.scrollTop};
+    tour={origin,live:g,choices:[],camera:{...camera},x:scrollX,y:scrollY,hand:$('.fan')?.scrollLeft,inventory:$('.racks')?.scrollLeft,rail:$('.rail')?.scrollTop};
     FX.dismissPopup(true);
     go(story.findIndex(step=>step.chapter===chapter));
   }
@@ -336,6 +340,7 @@ const Tutorial = (() => {
     Object.assign(camera,saved.camera);
     renderTable();
     if ($('.fan')) $('.fan').scrollLeft=saved.hand;
+    if ($('.racks')) $('.racks').scrollLeft=saved.inventory;
     if ($('.rail')) $('.rail').scrollTop=saved.rail;
     window.scrollTo(saved.x,saved.y);
     if (action===saved.origin && action!=='table') {
