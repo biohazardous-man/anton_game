@@ -124,7 +124,7 @@ function positionMap(follow=false) {
   for (const slot of field.querySelectorAll('.slot')) cells.push(slot.dataset.act.slice(6));
   const points = cells.map(coords), xs = points.map(p=>p[0]), ys = points.map(p=>p[1]);
   const left = Math.min(...xs), top = Math.min(...ys), dx = Math.max(...xs)-left, dy = Math.max(...ys)-top;
-  const controls = modal.classList.contains('tour') && map.querySelector('.controls');
+  const controls = Tutorial.active && map.querySelector('.controls');
   const inset = controls ? controls.offsetTop + controls.offsetHeight : 0;
   const w = map.clientWidth, h = map.clientHeight-inset;
   let width = Math.min(232, (w-24)/(1.25+dx*1.14), (h-24)/(.76+dy*.87)) * camera.zoom;
@@ -181,6 +181,7 @@ function renderTable(preview=false) {
       <aside class="rail">${dashboard()}<section class="actions${roll?' in-battle':''}">${roll?fightDialog(true):actions()}
         ${firstVisit && !preview?btn('tutorial:table',`${icon('book',16)} Как играть? Учебный поход`,'learn-link'):''}</section>
         <section class="tasks">${Missions.questList(!preview)}</section>${tools()}</aside>`;
+    if (preview && $('.actions [data-act="resolve:lair"]')) $('.actions .versus > div:first-child').classList.add('movable-monster');
     positionMap();
   }
 }

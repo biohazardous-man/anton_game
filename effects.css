@@ -1,7 +1,7 @@
 :root { --motion:1; }
 .no-motion *, .no-motion *::before, .no-motion *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
 button:enabled:active:not(.tile,.card) { translate:0 2px; box-shadow:inset 0 2px 5px #08080ca3; }
-#modal[open]:not(.tour)::backdrop { animation:shade-in calc(.18s * var(--motion)) ease-out; }
+#modal[open]::backdrop { animation:shade-in calc(.18s * var(--motion)) ease-out; }
 #modal[inert] { display:block; position:fixed; inset:0; z-index:71; pointer-events:none; }
 body:has(#modal[inert])::after {
   content:''; position:fixed; inset:0; z-index:70; pointer-events:none;

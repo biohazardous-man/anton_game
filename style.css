@@ -183,23 +183,29 @@ dialog::backdrop { background:#03060ec7; backdrop-filter:blur(4px); }
 .guide p { margin:0 0 12px; }
 dialog .lesson-topic { border-radius:0; margin:0; min-height:50px; padding:9px 5px; line-height:1.25; }
 .lesson-topic > svg:first-child { color:var(--gold); }
-html:has(#modal.tour) { overflow:hidden; scroll-padding-block:10px; }
-#modal.tour { position:fixed; inset:0; width:100%; height:100%; margin:0; max-width:none; max-height:none; padding:0; background:none; border:0; border-radius:0; box-shadow:none; overflow:hidden; }
-#modal.tour::backdrop { background:transparent; backdrop-filter:none; }
-#modal .spotlight { position:absolute; display:flex; flex-direction:column; border:2px solid #ffdc93; border-radius:10px; box-shadow:0 0 0 200vmax #03060ed9,0 0 20px #f4c57875; }
-.spotlight button { flex:1; }
-.spotlight button:hover { background:#fff3ce18; }
-.lesson { position:absolute; z-index:1; width:min(340px,100% - 24px); padding:14px 16px; overflow:auto; background:linear-gradient(140deg,#202735,#121723); border:1px solid var(--trim); border-radius:10px; box-shadow:0 8px 26px #0008; }
+html:has(#coach) { scroll-padding-block:10px; }
+body > #coach { position:fixed; inset:0; z-index:70; pointer-events:none; }
+.spotlight { position:absolute; border:2px solid #ffdc93; border-radius:10px; box-shadow:0 0 0 200vmax #03060e9c,0 0 20px #f4c57875; }
+.lesson { position:absolute; z-index:1; pointer-events:auto; width:min(340px,100% - 24px); padding:14px 16px; overflow:auto; overscroll-behavior:contain; background:linear-gradient(140deg,#202735,#121723); border:1px solid var(--trim); border-radius:10px; box-shadow:0 8px 26px #0008; }
+.dragging #coach .lesson { visibility:hidden; }
+.dragging .spotlight { box-shadow:0 0 20px #f4c57875; }
+#modal .spotlight { display:none; }
+#modal .lesson { position:static; width:100%; padding:6px 12px; margin:9px 0 14px; box-shadow:none; background:#101723; }
+#modal:has(#coach) .illustration { min-height:0; }
+#modal:has(#coach) .illustration img { max-height:18dvh; }
+#modal .lesson-target { outline:2px solid var(--gold); outline-offset:2px; }
+.lesson-note:not(:empty) { font-size:14px; color:var(--gold); margin:6px 0; }
+.lesson-hint { color:var(--gold); }
 .lesson .dialog-head { margin:0; gap:8px; }
 .lesson h2 { font-size:20px; }
 .lesson-top, .lesson-nav { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; color:var(--soft); }
 .lesson-top { border-bottom:1px solid var(--line); }
+.lesson-nav { flex-wrap:wrap; gap:0 9px; }
 .lesson-nav button { min-height:36px; }
 .lesson-nav .skip-topic { margin-left:auto; }
 .lesson-copy { margin:12px 0; color:#d5dbe5; font-size:15px; line-height:1.45; }
-.lesson-copy .stats { margin:10px 0 0; }
-.lesson-actions { display:flex; gap:8px; }
-.lesson-actions button { padding:7px 8px; }
+.lesson-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.lesson-actions button { padding:7px 8px; flex:1 0 auto; width:auto; }
 .lesson-dice { display:flex; flex-wrap:wrap; gap:12px 20px; margin:4px 0 12px; }
 .lesson-dice > span { display:flex; align-items:center; gap:9px; color:var(--soft); font-size:13px; }
 .lesson-dice .d6 { --die:23px; animation:lesson-roll calc(.32s * var(--motion)) ease-out; }
@@ -255,7 +261,6 @@ select { display:block; margin-top:5px; width:100%; background:#101521; border:1
   .identity .copy { gap:4px; }
   .resources { margin:0; gap:16px; }
   .tasks { display:none; }
-  body:has(.tour) .tasks { display:block; grid-row:6; }
   .actions .learn-link { grid-column:1/-1; }
   #board { grid-row:2; }
   .actions { grid-row:3; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:9px; }
@@ -326,8 +331,8 @@ select { display:block; margin-top:5px; width:100%; background:#101521; border:1
 }
 @media (max-height:559px), (max-width:460px) and (max-height:680px) {
   .lesson { width:min(480px,100% - 24px); padding:7px 12px; }
-  body:has(.tour) .score.victor { max-width:560px; padding:10px 12px; }
-  body:has(.tour) .curtain h2 { font-size:26px; }
+  body:has(#coach) .score.victor { max-width:560px; padding:10px 12px; }
+  body:has(#coach) .curtain h2 { font-size:26px; }
   .lesson h2 { font-size:17px; }
   .lesson-top button { padding:3px 0; }
   .lesson-copy { margin:6px 0; font-size:13px; }

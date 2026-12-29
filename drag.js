@@ -20,7 +20,7 @@ const TableDrag=(()=>{
     tip.style.top=Math.max(6,y+tip.offsetHeight+32<innerHeight?y+22:y-tip.offsetHeight-16)+'px';
   }
   function tooltip(e) {
-    if (e.pointerType==='touch') return;
+    if (e.pointerType==='touch' || Tutorial.active) return;
     const el=e.target.closest('.pawns img,.party-bar [data-player],.tile[data-pos],.quest,[data-tip],.edge,.inventory,.identity,.preview,.resources>div');
     if (!el || el.closest('.card')) return hideTip();
     if (el===hover) {
@@ -64,10 +64,10 @@ const TableDrag=(()=>{
       }
     } else if (d.kind==='loot') {
       d.message='Перетащите предмет на портрет героя.';
-      add(modal.querySelector('.versus > div:last-child'),d.source.dataset.act,'Надеть предмет');
+      add(d.source.closest('.actions,dialog').querySelector('.versus > div:last-child'),d.source.dataset.act,'Надеть предмет');
     } else if (d.kind==='monster') {
       d.message='Выберите, куда отправить монстра.';
-      for (const el of all('#modal [data-act^="resolve"]')) add(el,el.dataset.act,el.textContent);
+      for (const el of d.source.closest('.actions,dialog').querySelectorAll('[data-act^="resolve"]')) add(el,el.dataset.act,el.textContent);
     } else {
       const i=+d.source.dataset.index, id=g.hero.hand[i], c=adventures[id];
       const play=`play:hand:${i}`;
@@ -169,7 +169,7 @@ const TableDrag=(()=>{
     else if (source?.matches('.movable-monster')) kind='monster';
     else if (source?.matches('.loot-card')) kind='loot';
     else if (source && +source.dataset.player===g.turn && g.phase==='act') kind='pawn';
-    else if (board && !e.target.closest('.controls')) kind='pan';
+    else if (board && !Tutorial.active && !e.target.closest('.controls')) kind='pan';
     else return;
     const d=pointer={source:source||board,kind,id:e.pointerId,x0:e.clientX,y0:e.clientY,left:camera.x,top:camera.y};
     if (kind==='card') {

@@ -151,7 +151,7 @@ function fightDialog(inline=false) {
   return inline?body:dialog(b.quest?quests[b.quest].name:'Бой',body,true);
 }
 const views = {
-  new:setupDialog, rules:rulesDialog, tutorial:()=>Tutorial.step(...panel.split(':').slice(1)),
+  new:setupDialog, rules:rulesDialog, tutorial:Tutorial.menu,
   party:partyDialog, settings:FX.settings, pile:HandFX.pile,
   room:arg=>Dungeon.roomDialog(arg), preview:()=>Dungeon.roomDialog(), tasks:()=>dialog('Задания героя',Missions.questList()),
   quest:arg=>Missions.questDialog(arg), hero:heroDialog, gear:gearDialog, hand:arg=>cardDialog('hand',+arg),
@@ -162,7 +162,6 @@ function showDialog(before) {
   HandFX.hide();
   TableDrag.hideTip();
   const [view,arg] = (g.mapChoice || panel).split(':');
-  if (view!=='tutorial') Tutorial.stop();
   const excess = g.players.find(p=>p.hp && g.treasures(p).length>g.capacity(p));
   let body;
   if (view!=='tutorial' && g.phase!=='over') {
@@ -181,7 +180,6 @@ function showDialog(before) {
     const title=$('#dialog-title');
     title.tabIndex=-1;
     title.focus({preventScroll:true});
-    if (Tutorial.active) Tutorial.position();
   }
   modal.scrollTop = 0;
 }
@@ -194,7 +192,9 @@ function zoom(step) {
   BoardFX.reframe();
 }
 function act(action) {
+  if (Tutorial.active) return Tutorial.input(action);
   const parts=action.split(':'), [cmd,a,b,c] = parts;
+  if (cmd==='tutorial' && b!==undefined) return Tutorial.start(a,+b);
   if (cmd==='close' && panel.startsWith('tutorial:')) {
     const origin=panel.split(':')[1];
     panel=origin==='table'?'':origin;
@@ -290,7 +290,7 @@ window.addEventListener('resize',Tutorial.resize);
 document.addEventListener('wheel',e=>{
   if (!e.target.closest('#board')) return;
   e.preventDefault();
-  zoom(-Math.sign(e.deltaY));
+  if (!Tutorial.active) zoom(-Math.sign(e.deltaY));
 },{passive:false});
 g = load();
 if (g.battle || g.riskChoice || g.phase==='draw') {
